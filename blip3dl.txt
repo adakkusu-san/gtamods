@@ -1,0 +1,171 @@
+{$CLEO .cs}
+{$NOSOURCE}
+{$USE CLEO+}
+script_name 'blip3dl'
+int labelPointer = get_label_pointer @storageData
+int buffer = get_label_pointer @bufferText
+int i,o
+float wX,wY,dist
+int r,g,b,t,icon
+
+//remove_text_label 'METR3D'
+//add_text_label 'METR3D' {text} "~1~m"
+
+stream_custom_script ".\blip3ds.cs" labelPointer
+wait 2000
+
+use_text_commands True
+gosub @icon_sprite_setup
+
+:loop
+wait 0
+
+:check_again
+if or
+	has_cutscene_loaded
+	get_fading_status
+	not is_player_playing $player1
+	not is_player_control_on $player1
+	$main_visible_area > 0
+then
+	wait 1000
+	goto @check_again
+end
+
+i = 0
+o = labelPointer
+while i < 175
+	icon = read_memory_with_offset o 16 1
+	if icon > 0
+	then
+		wX = read_memory_with_offset o 0 4
+		wY = read_memory_with_offset o 4 4
+		t = read_memory_with_offset o 15 1
+		set_sprites_draw_before_fade True
+		if icon > 1
+		then
+			icon--
+			draw_sprite icon wX wY 14.0 12.0 255 255 255 t
+		else
+			r = read_memory_with_offset o 12 1
+			g = read_memory_with_offset o 13 1
+			b = read_memory_with_offset o 14 1
+			draw_rect wX wY 6.5 8.0 0 0 0 t
+			set_sprites_draw_before_fade True
+			draw_rect wX wY 4.5 6.0 r g b t
+		end
+		dist = read_memory_with_offset o 8 4
+		wY += 3.5
+		set_text_scale 0.175 0.8575
+		set_text_edge 1 0 0 0 t
+		set_text_colour 225 225 225 t
+		set_text_centre True
+		set_text_centre_size 640.0
+		set_text_draw_before_fade True
+		/*
+		var
+			$temp_integer_1 : int
+			$temp_integer_2 : int
+			$temp_float_1 : float
+			$temp_float_2 : float
+		end
+		$temp_integer_1 =# dist
+		$temp_float_1 =# $temp_integer_1
+		$temp_float_2 = dist
+		$temp_float_2 -= $temp_float_1
+		$temp_float_2 *= 100.0
+		$temp_integer_2 =# $temp_float_2
+		display_text_with_2_numbers wX wY 'METR3D' $temp_integer_1 $temp_integer_2
+		*/
+		display_text_formatted wX wY "%.1Fm" dist
+	end
+	i++
+	o += 17
+end // while
+goto @loop
+
+:icon_sprite_setup
+remove_texture_dictionary
+//load_texture_dictionary '..\hud'
+load_texture_dictionary 'blips3d'
+
+:bOther
+load_sprite 1 "centre"
+load_sprite 2 "arrow"
+load_sprite 3 "north"
+load_sprite 4 "airYard"
+load_sprite 5 "ammugun"
+load_sprite 6 "barbers"
+load_sprite 8 "boatyard"
+load_sprite 9 "burgerShot"
+load_sprite 10 "bulldozer"
+load_sprite 13 "chicken"
+load_sprite 16 "diner"
+load_sprite 17 "emmetGun"
+load_sprite 18 "enemyAttack"
+load_sprite 19 "fire"
+load_sprite 20 "girlfriend"
+load_sprite 26 "modGarage"
+load_sprite 28 "pizza"
+load_sprite 30 "propertyG"
+load_sprite 31 "propertyR"
+load_sprite 32 "race"
+load_sprite 34 "saveGame"
+load_sprite 38 "tattoo"
+//load_sprite 40 "waypoint"
+load_sprite 44 "tshirt"
+load_sprite 47 "dateDisco"
+load_sprite 48 "dateDrink"
+load_sprite 49 "dateFood"
+load_sprite 50 "truck"
+load_sprite 52 "Flag"
+load_sprite 53 "gym"
+load_sprite 54 "impound"
+load_sprite 55 "light"
+load_sprite 56 "runway"
+load_sprite 62 "spray"
+
+:bMission
+load_sprite 7 "BIGSMOKE"
+load_sprite 11 "CATALINAPINK"
+load_sprite 12 "CESARVIAPANDO"
+load_sprite 14 "CJ"
+load_sprite 15 "CRASH1"
+load_sprite 21 "hostpital"
+load_sprite 22 "LocoSyndicate"
+load_sprite 23 "MADDOG"
+load_sprite 24 "mafiaCasino"
+load_sprite 25 "MCSTRAP"
+load_sprite 27 "OGLOC"
+load_sprite 29 "police"
+load_sprite 33 "RYDER"
+load_sprite 35 "school"
+load_sprite 36 "qmark"
+load_sprite 37 "SWEET"
+load_sprite 39 "THETRUTH"
+load_sprite 41 "TorenoRanch"
+load_sprite 42 "triads"
+load_sprite 43 "triadsCasino"
+load_sprite 45 "WOOZIE"
+load_sprite 46 "ZERO"
+load_sprite 51 "cash"
+load_sprite 57 "gangB"
+load_sprite 58 "gangP"
+load_sprite 59 "gangY"
+load_sprite 60 "gangN"
+load_sprite 61 "gangG"
+
+:bDef
+load_sprite 40 "waypoint"
+
+return
+
+:bufferText
+hex
+	00(24)
+end
+
+:storageData
+hex
+	00(2975) // 17 * 175
+end

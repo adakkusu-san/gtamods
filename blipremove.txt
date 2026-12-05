@@ -1,0 +1,39 @@
+{$CLEO .cs}
+{$NOSOURCE}
+script_name 'bliprm'
+wait 2000
+int keypressA = 0x34
+keypressA = read_int_from_ini_file "cleo\blipremove.ini" "keys" "action"
+
+:loop
+wait 250
+if is_key_pressed keypressA
+then
+while is_key_pressed keypressA
+wait 0
+end
+gosub @removeit
+end
+goto @loop
+
+:removeit
+int i = 0
+int addr = 0xBA86F0
+int r
+string b
+while i < 175
+
+string_format b "%d" i
+if r = read_int_from_ini_file "cleo\blipremove.ini" "remove" b
+then
+if r > 0
+then
+write_memory_with_offset addr offset 37 size 1 value 0
+write_memory_with_offset addr offset 38 size 1 value 0
+end
+end
+addr += 0x28
+i++
+end
+
+return

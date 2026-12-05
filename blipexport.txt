@@ -1,0 +1,701 @@
+{$CLEO .cs}
+{$NOSOURCE}
+{$USE CLEO+}
+script_name 'blipxtr'
+wait 2000
+
+:start_of_script
+int i
+int addr
+int keypressA = read_int_from_ini_file ".\blipexport.ini" "keys" "action"
+int keypressR = read_int_from_ini_file ".\blipexport.ini" "keys" "reset"
+int c
+int buffer = get_label_pointer @buf
+int filename
+int icon_name = get_label_pointer @iconName
+int color_hex = get_label_pointer @colorHex
+int t
+
+:loop
+wait 250
+if is_key_pressed keypressA
+then
+while is_key_pressed keypressA
+wait 0
+end
+gosub @the_markers
+end
+if is_key_pressed keypressR
+then
+while is_key_pressed keypressR
+wait 0
+end
+goto @start_of_script
+end
+goto @loop
+
+:the_setup
+i = 0
+addr = 0xBA86F0
+return
+
+:the_structure
+int color = read_memory_with_offset addr offset 0 size 4 // dwColourID
+int _entity = read_memory_with_offset addr offset 4 size 4 // pEntity
+float posx = read_memory_with_offset addr offset 8 size 4 // fPosX
+float posy = read_memory_with_offset addr offset 12 size 4 // fPosY
+float posz = read_memory_with_offset addr offset 16 size 4 // fPosZ
+int enex = read_memory_with_offset addr offset 32 size 4 // pEnterExit
+int icon = read_memory_with_offset addr offset 36 size 1 // bIcon
+int flag = read_memory_with_offset addr offset 37 size 1 // bFlags
+int fla2 = read_memory_with_offset addr offset 38 size 1 // bFlags2
+return
+
+:the_markers
+if or
+not t = read_int_from_ini_file ".\blipexport.ini" "export" "ini"
+not t = read_int_from_ini_file ".\blipexport.ini" "export" "json"
+not t = read_int_from_ini_file ".\blipexport.ini" "export" "html"
+then
+print_help_formatted "blipexport~n~output not set"
+return
+end
+
+if and
+t = read_int_from_ini_file ".\blipexport.ini" "export" "ini"
+t == 1
+then
+gosub @ini_output
+end
+
+if and
+t = read_int_from_ini_file ".\blipexport.ini" "export" "json"
+t == 1
+then
+gosub @json_output
+end
+
+if and
+t = read_int_from_ini_file ".\blipexport.ini" "export" "html"
+t == 1
+then
+gosub @html_output
+end
+
+print_string_now "BlipExport~n~it's been exported" 3000
+return
+
+:ini_output
+gosub @the_setup
+
+
+while i < 175
+gosub @the_structure
+string_format buffer "%d" i
+write_int_to_ini_file color ".\blipexport.ini" buffer "color"
+write_int_to_ini_file _entity ".\blipexport.ini" buffer "entity"
+write_float_to_ini_file posX ".\blipexport.ini" buffer "posX"
+write_float_to_ini_file posY ".\blipexport.ini" buffer "posY"
+write_float_to_ini_file posZ ".\blipexport.ini" buffer "posZ"
+write_int_to_ini_file enex ".\blipexport.ini" buffer "enex"
+write_int_to_ini_file icon ".\blipexport.ini" buffer "icon"
+write_int_to_ini_file flag ".\blipexport.ini" buffer "props"
+write_int_to_ini_file fla2 ".\blipexport.ini" buffer "appear"
+fla2 /= 4
+write_int_to_ini_file fla2 ".\blipexport.ini" buffer "type"
+addr += 0x28
+i++
+end
+return
+
+:json_output
+filename = open_file ".\blipexport.json" "wt"
+string_format buffer "{\"name\":\"\",\"activeLayer\":0,\"layers\":[{\"name\":\"BlipExport\",\"mapId\":\"SA\",\"mapScale\":0.25,\"mapOffset\":{\"x\":0,\"y\":0},\"blips\":["
+write_formatted_string_to_file filename buffer
+
+gosub @the_setup
+c = 0
+i = 175
+while i >= 0
+flag = read_memory_with_offset addr offset 37 size 1
+if is_bit_set flag 1
+then c++
+end
+addr += 0x28
+i--
+end
+c--
+
+gosub @the_setup
+while i <= c
+gosub @the_structure
+if icon > 0
+then
+gosub @the_name
+string_format buffer "{\"icon\":\"SA/radar_%s\"," icon_name
+write_formatted_string_to_file filename buffer
+else
+write_formatted_string_to_file filename "{"
+end
+
+if icon < 4
+then gosub @color_id
+else string_format color_hex "777"
+end
+
+if is_bit_set flag 1 // it exists
+then
+string_format buffer "\"color\":\"#%s\",\"x\":%.2F,\"y\":%.2F,\"z\":%.2F,\"name\":\"%d\"}" color_hex posX posY posZ i
+else
+string_format buffer "\"color\":\"#777\",\"x\":0,\"y\":0,\"z\":0,\"name\":\"%d\"}" i
+end
+write_formatted_string_to_file filename buffer
+if i < c
+then
+write_formatted_string_to_file filename ","
+end
+addr += 0x28
+i++
+end
+string_format buffer "],\"paths\":[],\"areas\":[],\"zones\":[]}],\"editMode\":\"info\",\"showLayerMenu\":true,\"showToolMenu\":true}"
+write_formatted_string_to_file filename buffer 
+close_file filename
+return
+
+:html_output
+delete_file ".\blipexport.html"
+copy_file ".\blipexport.header.html" ".\blipexport.html"
+filename = open_file ".\blipexport.html" "at"
+
+string_format buffer "<tr><th><th>X<th>Y<th>Z<th>entity<th>enex<th><th><th>props<th>appear<th>type"
+write_formatted_string_to_file filename buffer
+
+gosub @the_setup
+c = 0
+while i < 175
+gosub @the_structure
+string_format buffer "<tr><td>%d<td>%.2F<td>%.2F<td>%.2F" i posX posY posZ 
+write_formatted_string_to_file filename buffer
+
+write_formatted_string_to_file filename "<td>%x" _entity
+write_formatted_string_to_file filename "<td>%x" enex
+
+if icon < 4
+then
+
+gosub @color_id
+
+string_format buffer "<td style=\"background:#%s\">" color_hex
+else
+string_format buffer "<td>"
+end
+write_formatted_string_to_file filename buffer
+
+if icon > 0
+then
+gosub @the_name
+string_format buffer "<img src=\"https:/"
+write_formatted_string_to_file filename buffer
+string_format buffer "/ehgames.com/gta/icons/SA/radar_%s.png\"><td><small>(%d)</small><td>" icon_name icon
+write_formatted_string_to_file filename buffer
+else
+write_formatted_string_to_file filename "<td><td>"
+end
+
+/* References
+https://gist.github.com/OrionSR/704a36c9c3753fc896dbc7125540b61b
+https://gtamods.com/wiki/Blip
+https://wiki.multitheftauto.com/wiki/Radar_Blips
+https://gtaforums.com/index.php?showtopic=871359
+https://gtamods.com/wiki/Saves_(GTA_SA)
+https://github.com/DK22Pac/plugin-sdk/blob/master/plugin_sa/game_sa/CRadar.h
+*/
+
+// is_bit_set
+// 0 = bright colours / always set, no need to check
+// 1 = blip exists
+// 2 = short-range
+// 3 = is friendly or blue colour (07E0)
+// 4 = it won't disappear
+// 5 = fade? / never set, no need to check
+// 6 = is threat or red colour
+// 7 = is friendly or blue colour
+
+t = 1
+while t <= 7
+if is_bit_set flag t
+then
+write_formatted_string_to_file filename "%d" t
+else
+write_formatted_string_to_file filename "&#x2007;"
+end
+if t < 7
+then
+write_formatted_string_to_file filename "&#x2007;"
+end
+t++
+end
+
+write_formatted_string_to_file filename "<td>"
+
+// is_bit_set
+// 0 = arrow
+// 1 = marker
+
+if is_bit_set fla2 0
+then
+write_formatted_string_to_file filename "0&#x2007;"
+else
+write_formatted_string_to_file filename "&#x2007;&#x2007;"
+end
+
+if is_bit_set fla2 1
+then
+write_formatted_string_to_file filename "1"
+end
+
+clear_bit fla2 0
+clear_bit fla2 1
+
+// the next ones start after `4`, and it's a number not bits
+fla2 /= 4
+
+if fla2 > 0
+then
+switch_start fla2 7 True @t_8 1 @t_1 2 @t_2 3 @t_3 4 @t_4 5 @t_5 6 @t_6 7 @t_7
+
+//:t_0
+//string_format buffer "nothing"
+//goto @tEnd
+
+:t_1
+string_format buffer "vehicle"
+goto @tEnd
+
+:t_2
+string_format buffer "ped"
+goto @tEnd
+
+:t_3
+string_format buffer "object"
+goto @tEnd
+
+:t_4
+string_format buffer "destination"
+goto @tEnd
+
+:t_5
+string_format buffer "contact point"
+goto @tEnd
+
+:t_6
+string_format buffer "spotlight"
+goto @tEnd
+
+:t_7
+string_format buffer "pickup"
+goto @tEnd
+
+:t_8
+string_format buffer "airstrip"
+
+else // if fla2 == 0
+
+string_format buffer "nothing"
+end
+
+:tEnd
+write_formatted_string_to_file filename "<td><small>%s</small>(%d)" buffer fla2
+
+write_formatted_string_to_file filename "</tr>%c" 0x0A
+
+if is_bit_set flag 1 // it exists
+then c++
+end
+addr += 0x28
+i++
+end
+
+write_formatted_string_to_file filename "</table>%c" 0x0A
+
+string_format buffer "<p>%d out of 175 possible%c" c 0x0A
+write_formatted_string_to_file filename buffer
+
+string_format buffer "<p>Generated at "
+write_formatted_string_to_file filename buffer
+
+int _dY,_dM,_dD,_tH,_tM,_tS,_tMs
+get_local_time store_to _dY _dM t _dD _tH _tM _tS _tMs
+
+string_format buffer "%02d-%02d-%02d %02d:%02d:%02d.%03d" _dY _dM _dD _tH _tM _tS _tMs
+write_formatted_string_to_file filename buffer 
+
+string_format buffer "%c<p>Using BlipExport%c</body></html>" 0x0A 0x0A 
+write_formatted_string_to_file filename buffer 
+
+close_file filename
+
+return
+
+:color_id
+if is_bit_set flag 7
+then
+goto @c_0 // red
+end
+
+if and
+color == 7
+is_bit_set flag 3
+then
+goto @c_7 // blue
+end
+
+if is_bit_set flag 6
+then
+goto @c_7 // blue
+end
+
+switch_start color 9 True @cHex 0 @c_0 1 @c_1 2 @c_2 3 @c_3 4 @c_4 5 @c_5 6 @c_6
+switch_continued 7 @c_0 8 @c_4 0x3D 0x6D 0x75 0x72 0x61 0x73 0x6F 0x72 0x61 0x7A 0x6F 0x6E 0x65 0x3D
+
+int r,g,b,r2,g2,b2
+
+:c_0 // red
+get_hud_colour 0 r g b t
+goto @cEnd
+
+:c_1 // green
+get_hud_colour 1 r g b t
+goto @cEnd
+
+:c_2 // lightblue
+get_hud_colour 3 r g b t
+goto @cEnd
+
+:c_3 // white
+get_hud_colour 4 r g b t
+goto @cEnd
+
+:c_4 // yellow
+get_hud_colour 11 r g b t
+goto @cEnd
+
+:c_5 // purple
+get_hud_colour 0 r g b t
+get_hud_colour 13 r2 g2 b2 t
+gosub @division_and_addition
+goto @cEnd
+
+:c_6 // cyan
+get_hud_colour 13 r g b t
+get_hud_colour 4 r2 g2 b2 t
+gosub @division_and_addition
+goto @cEnd
+
+:c_7 // blue
+get_hud_colour 13 r g b t
+goto @cEnd
+
+:cHex // custom
+b = read_memory_with_offset addr offset 1 size 1
+g = read_memory_with_offset addr offset 2 size 1
+r = read_memory_with_offset addr offset 3 size 1
+:cEnd
+
+string_format color_hex "%02x%02x%02x" r g b
+return
+
+:division_and_addition
+r /= 2
+g /= 2
+b /= 2
+r2 /= 2
+g2 /= 2
+b2 /= 2
+r += r2
+g += g2
+b += b2
+return
+
+:the_name
+switch_start icon 63 True @i_0 1 @i_1 2 @i_2 3 @i_3 4 @i_4 5 @i_5 6 @i_6 7 @i_7
+switch_continued  8  @i_8  9  @i_9 10 @i_10 11 @i_11 12 @i_12 13 @i_13 14 @i_14 15 @i_15 16 @i_16
+switch_continued 17 @i_17 18 @i_18 19 @i_19 20 @i_20 21 @i_21 22 @i_22 23 @i_23 24 @i_24 25 @i_25
+switch_continued 26 @i_26 27 @i_27 28 @i_28 29 @i_29 30 @i_30 31 @i_31 32 @i_32 33 @i_33 34 @i_34
+switch_continued 35 @i_35 36 @i_36 37 @i_37 38 @i_38 39 @i_39 40 @i_40 41 @i_41 42 @i_42 43 @i_43
+switch_continued 44 @i_44 45 @i_45 46 @i_46 47 @i_47 48 @i_48 49 @i_49 50 @i_50 51 @i_51 52 @i_52
+switch_continued 53 @i_53 54 @i_54 55 @i_55 56 @i_56 57 @i_57 58 @i_58 59 @i_59 60 @i_60 61 @i_61
+switch_continued 62 @i_62 63 @i_63 0x2E 0x3A 0x42 0x6C 0x69 0x70 0x45 0x78 0x70 0x6F 0x72 0x74 0x3A 0x2E
+
+:i_0
+string_format icon_name "%s" "None"
+goto @iEnd
+
+:i_1
+string_format icon_name "%s" "White"
+goto @iEnd
+
+:i_2
+string_format icon_name "%s" "Centre"
+goto @iEnd
+
+:i_3
+string_format icon_name "%s" "MapHere"
+goto @iEnd
+
+:i_4
+string_format icon_name "%s" "North"
+goto @iEnd
+
+:i_5
+string_format icon_name "%s" "airYard"
+goto @iEnd
+
+:i_6
+string_format icon_name "%s" "ammugun"
+goto @iEnd
+
+:i_7
+string_format icon_name "%s" "barbers"
+goto @iEnd
+
+:i_8
+string_format icon_name "%s" "BIGSMOKE"
+goto @iEnd
+
+:i_9
+string_format icon_name "%s" "boatyard"
+goto @iEnd
+
+:i_10
+string_format icon_name "%s" "burgerShot"
+goto @iEnd
+
+:i_11
+string_format icon_name "%s" "bulldozer"
+goto @iEnd
+
+:i_12
+string_format icon_name "%s" "CATALINAPINK"
+goto @iEnd
+
+:i_13
+string_format icon_name "%s" "CESARVIAPANDO"
+goto @iEnd
+
+:i_14
+string_format icon_name "%s" "chicken"
+goto @iEnd
+
+:i_15
+string_format icon_name "%s" "CJ"
+goto @iEnd
+
+:i_16
+string_format icon_name "%s" "CRASH1"
+goto @iEnd
+
+:i_17
+string_format icon_name "%s" "diner"
+goto @iEnd
+
+:i_18
+string_format icon_name "%s" "emmetGun"
+goto @iEnd
+
+:i_19
+string_format icon_name "%s" "enemyAttack"
+goto @iEnd
+
+:i_20
+string_format icon_name "%s" "fire"
+goto @iEnd
+
+:i_21
+string_format icon_name "%s" "girlfriend"
+goto @iEnd
+
+:i_22
+string_format icon_name "%s" "hostpital"
+goto @iEnd
+
+:i_23
+string_format icon_name "%s" "LocoSyndicate"
+goto @iEnd
+
+:i_24
+string_format icon_name "%s" "MADDOG"
+goto @iEnd
+
+:i_25
+string_format icon_name "%s" "mafiaCasino"
+goto @iEnd
+
+:i_26
+string_format icon_name "%s" "MCSTRAP"
+goto @iEnd
+
+:i_27
+string_format icon_name "%s" "modGarage"
+goto @iEnd
+
+:i_28
+string_format icon_name "%s" "OGLOC"
+goto @iEnd
+
+:i_29
+string_format icon_name "%s" "pizza"
+goto @iEnd
+
+:i_30
+string_format icon_name "%s" "police"
+goto @iEnd
+
+:i_31
+string_format icon_name "%s" "propertyG"
+goto @iEnd
+
+:i_32
+string_format icon_name "%s" "propertyR"
+goto @iEnd
+
+:i_33
+string_format icon_name "%s" "race"
+goto @iEnd
+
+:i_34
+string_format icon_name "%s" "RYDER"
+goto @iEnd
+
+:i_35
+string_format icon_name "%s" "saveGame"
+goto @iEnd
+
+:i_36
+string_format icon_name "%s" "school"
+goto @iEnd
+
+:i_37
+string_format icon_name "%s" "QMARK"
+goto @iEnd
+
+:i_38
+string_format icon_name "%s" "SWEET"
+goto @iEnd
+
+:i_39
+string_format icon_name "%s" "tattoo"
+goto @iEnd
+
+:i_40
+string_format icon_name "%s" "THETRUTH"
+goto @iEnd
+
+:i_41
+string_format icon_name "%s" "waypoint"
+goto @iEnd
+
+:i_42
+string_format icon_name "%s" "TorenoRanch"
+goto @iEnd
+
+:i_43
+string_format icon_name "%s" "triads"
+goto @iEnd
+
+:i_44
+string_format icon_name "%s" "triadsCasino"
+goto @iEnd
+
+:i_45
+string_format icon_name "%s" "tshirt"
+goto @iEnd
+
+:i_46
+string_format icon_name "%s" "WOOZIE"
+goto @iEnd
+
+:i_47
+string_format icon_name "%s" "ZERO"
+goto @iEnd
+
+:i_48
+string_format icon_name "%s" "dateDisco"
+goto @iEnd
+
+:i_49
+string_format icon_name "%s" "dateDrink"
+goto @iEnd
+
+:i_50
+string_format icon_name "%s" "dateFood"
+goto @iEnd
+
+:i_51
+string_format icon_name "%s" "truck"
+goto @iEnd
+
+:i_52
+string_format icon_name "%s" "cash"
+goto @iEnd
+
+:i_53
+string_format icon_name "%s" "Flag"
+goto @iEnd
+
+:i_54
+string_format icon_name "%s" "gym"
+goto @iEnd
+
+:i_55
+string_format icon_name "%s" "impound"
+goto @iEnd
+
+:i_56
+string_format icon_name "%s" "runway"
+goto @iEnd
+
+:i_57
+string_format icon_name "%s" "runway"
+goto @iEnd
+
+:i_58
+string_format icon_name "%s" "gangB"
+goto @iEnd
+
+:i_59
+string_format icon_name "%s" "gangP"
+goto @iEnd
+
+:i_60
+string_format icon_name "%s" "gangY"
+goto @iEnd
+
+:i_61
+string_format icon_name "%s" "gangN"
+goto @iEnd
+
+:i_62
+string_format icon_name "%s" "gangG"
+goto @iEnd
+
+:i_63
+string_format icon_name "%s" "spray"
+
+:iEnd
+return
+
+:buf
+hex
+00(256)
+end
+
+:iconName
+hex
+00(24)
+end
+
+:colorHex
+hex
+00(8)
+end

@@ -28,6 +28,7 @@ float x,y,z
 float dist
 float maxDist
 int r,g,b
+int scale
 float wX,wY,sX,sY
 
 wait 2000
@@ -81,93 +82,95 @@ while i < 175
 	then
 		entity_type /= 4
 
-		if or
-			entity_type == 6
-			entity_type == 8
-		then
-			gosub @not_valid
-		end
-
-		_entity = read_memory_with_offset addr offset 4 size 4 // pEntity
-
-		:coords
-		switch_start entity_type 6 True @tSkip 1 @t_1 2 @t_2 3 @t_3 4 @t_4 5 @t_5 7 @t_7 0 0
-
-		:t_1
-		get_car_coordinates _entity store_to posx posy posz
-		goto @tSkip
-
-		:t_2
-		get_char_coordinates _entity store_to posx posy posz
-		goto @tSkip
-
-		:t_3
-		get_object_coordinates _entity store_to posx posy posz
-		goto @tSkip
-
-		:t_4
-		:t_5
-		posx = read_memory_with_offset addr offset 8 size 4 // fPosX
-		posy = read_memory_with_offset addr offset 12 size 4 // fPosY
-		posz = read_memory_with_offset addr offset 16 size 4 // fPosZ
-		posz += 1.0
-		goto @tSkip
-
-		// 6 = spotlight
-
-		:t_7
-		get_pickup_coordinates _entity store_to posx posy posz
-
-		// 8 = airstrip
-
-		:tSkip
-		enex = read_memory_with_offset addr offset 32 size 4 // pEnterExit
-		if enex > 0
-		then
-			t = read_memory_with_offset enex offset 0x38 size 4
-			t = read_memory_with_offset t offset 0x32 size 1
-			if not $main_visible_area == t
-			then
-				posx = read_memory_with_offset enex offset 8 size 4
-				posy = read_memory_with_offset enex offset 12 size 4
-				posz = read_memory_with_offset enex offset 24 size 4
-			end
-		end
-
-		:tEnd
 		if and
-			_entity == 0
-			posz < 3.0
+			not entity_type == 6
+			not entity_type == 8
 		then
-			posz = 500.0
-			posz = get_ground_z_for_3d_coord posx posy posz
+			_entity = read_memory_with_offset addr offset 4 size 4 // pEntity
+
+			:coords
+			switch_start entity_type 6 True @tSkip 1 @t_1 2 @t_2 3 @t_3 4 @t_4 5 @t_5 7 @t_7 0 0
+
+			:t_1
+			if not is_car_dead _entity
+			then get_car_coordinates _entity store_to posx posy posz
+			end
+			goto @tSkip
+
+			:t_2
+			if not is_char_dead _entity
+			then get_char_coordinates _entity store_to posx posy posz
+			end
+			goto @tSkip
+
+			:t_3
+			if does_object_exist _entity
+			then get_object_coordinates _entity store_to posx posy posz
+			end
+			goto @tSkip
+
+			:t_4
+			:t_5
+			posx = read_memory_with_offset addr offset 8 size 4 // fPosX
+			posy = read_memory_with_offset addr offset 12 size 4 // fPosY
+			posz = read_memory_with_offset addr offset 16 size 4 // fPosZ
 			posz += 1.0
-		end
+			goto @tSkip
 
-		get_active_camera_coordinates store_to x y z
-		dist = get_distance_between_coords_3d x y z posx posy posz
+			// 6 = spotlight
 
-		/*
-		if $main_visible_area == 0
-		then
-			maxDist = 800.0
-		else
-			maxDist = 400.0
-		end
-		*/
+			:t_7
+			get_pickup_coordinates _entity store_to posx posy posz
 
-		if dist < 800.0
-		then
-			gosub @continuation
-		else
-			gosub @not_valid
+			// 8 = airstrip
+
+			:tSkip
+			enex = read_memory_with_offset addr offset 32 size 4 // pEnterExit
+			if enex > 0
+			then
+				t = read_memory_with_offset enex offset 0x38 size 4
+				t = read_memory_with_offset t offset 0x32 size 1
+				if not $main_visible_area == t
+				then
+					posx = read_memory_with_offset enex offset 8 size 4
+					posy = read_memory_with_offset enex offset 12 size 4
+					posz = read_memory_with_offset enex offset 24 size 4
+				end
+			end
+
+			:tEnd
+			if _entity == 0
+			then
+				if or
+					posz < 3.0
+					posz >= 800.0
+				then
+					posz = 500.0
+					posz = get_ground_z_for_3d_coord posx posy posz
+					posz += 1.0
+				end
+			end
+
+			get_active_camera_coordinates store_to x y z
+			dist = get_distance_between_coords_3d x y z posx posy posz
+
+			/*
+			if $main_visible_area == 0
+			then maxDist = 800.0
+			else maxDist = 400.0
+			end
+			*/
+
+			if dist < 800.0
+			then gosub @continuation
+			else gosub @not_valid
+			end
+		else gosub @not_valid // type = 6 or 8
 		end
-	else
-		gosub @not_valid
+	else gosub @not_valid // flag / type != 1
 	end
-
 	i++
-	o += 17
+	o += 18
 	addr += 0x28
 end // while
 goto @loop
@@ -179,8 +182,11 @@ return
 :continuation
 color = read_memory_with_offset addr offset 0 size 4 // dwColourID
 icon = read_memory_with_offset addr offset 36 size 1 // bIcon
+scale = read_memory_with_offset addr offset 0x1C size 1 // bSize
 
 :color_id
+$temp_integer_4 = 16
+
 if is_bit_set flag 7
 then
 	goto @c_0 // red
@@ -202,38 +208,56 @@ switch_start color 9 True @cHex 0 @c_0 1 @c_1 2 @c_2 3 @c_3 4 @c_4 5 @c_5 6 @c_6
 switch_continued 7 @c_0 8 @c_4 0x3D 0x6D 0x75 0x72 0x61 0x73 0x6F 0x72 0x61 0x7A 0x6F 0x6E 0x65 0x3D
 
 :c_0 // red
-get_hud_colour 0 r g b t
-goto @cEnd
+//get_hud_colour 0 r g b t
+//goto @cEnd
+$temp_integer_3 = 0
+goto @cVars
 
 :c_1 // green
-get_hud_colour 1 r g b t
-goto @cEnd
+//get_hud_colour 1 r g b t
+//goto @cEnd
+$temp_integer_3 = 1
+goto @cVars
 
 :c_2 // lightblue
-get_hud_colour 3 r g b t
-goto @cEnd
+//get_hud_colour 3 r g b t
+//goto @cEnd
+$temp_integer_3 = 3
+goto @cVars
 
 :c_3 // white
-get_hud_colour 4 r g b t
-goto @cEnd
+//get_hud_colour 4 r g b t
+//goto @cEnd
+$temp_integer_3 = 4
+goto @cVars
 
 :c_4 // yellow
-get_hud_colour 11 r g b t
-goto @cEnd
+//get_hud_colour 11 r g b t
+//goto @cEnd
+$temp_integer_3 = 11
+goto @cVars
 
 :c_5 // purple
-get_hud_colour 0 r g b t
-get_hud_colour 13 $temp_integer_1 $temp_integer_2 $temp_integer_3 t
-goto @division_and_addition
+//get_hud_colour 0 r g b t
+//get_hud_colour 13 $temp_integer_1 $temp_integer_2 $temp_integer_3 t
+//goto @division_and_addition
+$temp_integer_3 = 0
+$temp_integer_4 = 13
+goto @cVars
 
 :c_6 // cyan
-get_hud_colour 13 r g b t
-get_hud_colour 4 $temp_integer_1 $temp_integer_2 $temp_integer_3 t
-goto @division_and_addition
+//get_hud_colour 13 r g b t
+//get_hud_colour 4 $temp_integer_1 $temp_integer_2 $temp_integer_3 t
+//goto @division_and_addition
+$temp_integer_3 = 13
+$temp_integer_4 = 4
+goto @cVars
 
 :c_7 // blue
-get_hud_colour 13 r g b t
-goto @cEnd
+//get_hud_colour 13 r g b t
+//goto @cEnd
+$temp_integer_3 = 13
+goto @cVars
 
 :cHex // custom
 b = read_memory_with_offset addr offset 1 size 1
@@ -241,22 +265,30 @@ g = read_memory_with_offset addr offset 2 size 1
 r = read_memory_with_offset addr offset 3 size 1
 goto @cEnd
 
-:division_and_addition
-r /= 2
-g /= 2
-b /= 2
-$temp_integer_1 /= 2
-$temp_integer_2 /= 2
-$temp_integer_3 /= 2
-r += $temp_integer_1
-g += $temp_integer_2
-b += $temp_integer_3
+:cVars
+get_hud_colour $temp_integer_3 r g b t
+if $temp_integer_4 < 15
+then
+	get_hud_colour $temp_integer_4 $temp_integer_1 $temp_integer_2 $temp_integer_3 t
+
+	:division_and_addition
+	r /= 2
+	g /= 2
+	b /= 2
+	$temp_integer_1 /= 2
+	$temp_integer_2 /= 2
+	$temp_integer_3 /= 2
+	r += $temp_integer_1
+	g += $temp_integer_2
+	b += $temp_integer_3
+
+end
 
 :cEnd
 
 //if is_point_on_screen posx posy posz 10.0
 //then
-convert_3d_to_screen_2d posx posy posz near True far True store_to wX wY sX sY
+convert_3d_to_screen_2d posx posy posz near True far False store_to wX wY sX sY
 if and
 	wX <= 640.0
 	wY <= 480.0
@@ -318,14 +350,11 @@ then
 		then
 			maxDist -= 100.0
 			if dist < maxDist
-			then
-				t = 180
-			else
-				t = 90
+			then t = 180
+			else t = 90
 			end
 			gosub @draw_icon_anyway
-		else
-			gosub @not_valid
+		else gosub @not_valid
 		end
 
 		:lSkip
@@ -412,10 +441,8 @@ if and
 	wY <= 340.0
 	wX >= 160.0
 	wY >= 120.0
-then
-	t = clamp_int t 0 $temp_integer_2
-else
-	t = clamp_int t 0 $temp_integer_4
+then t = clamp_int t 0 $temp_integer_2
+else t = clamp_int t 0 $temp_integer_4
 end
 
 :draw_icon_anyway
@@ -430,4 +457,5 @@ if icon == 0
 then icon = 1
 end
 write_memory_with_offset o 16 1 icon
+write_memory_with_offset o 17 1 scale
 return

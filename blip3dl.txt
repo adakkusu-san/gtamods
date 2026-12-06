@@ -3,7 +3,7 @@
 {$USE CLEO+}
 script_name 'blip3dl'
 int labelPointer = get_label_pointer @storageData
-int buffer = get_label_pointer @bufferText
+//int buffer = get_label_pointer @bufferText
 int i,o
 float wX,wY,dist
 int r,g,b,t,icon
@@ -50,9 +50,17 @@ while i < 175
 			r = read_memory_with_offset o 12 1
 			g = read_memory_with_offset o 13 1
 			b = read_memory_with_offset o 14 1
-			draw_rect wX wY 6.5 8.0 0 0 0 t
+			icon = read_memory_with_offset o 17 1
+			if icon > 2
+			then
+				dist = 8.0
+			else
+				dist = 6.0
+			end
+			draw_rect wX wY dist dist 0 0 0 t
+			dist -= 3.0
 			set_sprites_draw_before_fade True
-			draw_rect wX wY 4.5 6.0 r g b t
+			draw_rect wX wY dist dist r g b t
 		end
 		dist = read_memory_with_offset o 8 4
 		wY += 3.5
@@ -80,7 +88,7 @@ while i < 175
 		display_text_formatted wX wY "%.1Fm" dist
 	end
 	i++
-	o += 17
+	o += 18
 end // while
 goto @loop
 
@@ -157,15 +165,15 @@ load_sprite 61 "gangG"
 
 :bDef
 load_sprite 40 "waypoint"
-
 return
 
+/*
 :bufferText
 hex
 	00(24)
 end
-
+*/
 :storageData
 hex
-	00(2975) // 17 * 175
+	00(3150) // 18 * 175
 end

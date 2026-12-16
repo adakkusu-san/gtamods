@@ -1,113 +1,196 @@
 {$CLEO .cs}
 {$NOSOURCE}
+script_name 'mszprnt'
 wait 2000
 
-const
-    index = 0@
-    gxtname = 1@s
+int index
+string gxt
+
+int next = 0x67
+int clear = 0x68
+int reset = 0x69
+int begin = 0x60
+
+:start_of_script
+next = read_int_from_ini_file "./mszprint.ini" "keys" "next"
+clear = read_int_from_ini_file "./mszprint.ini" "keys" "clear"
+reset = read_int_from_ini_file "./mszprint.ini" "keys" "reset"
+begin = read_int_from_ini_file "./mszprint.ini" "keys" "begin"
+
+:do_it_again
+index = 0
+
+:wait_for_press
+wait 10
+if and
+    not is_key_pressed next
+    not is_key_pressed clear
+    not is_key_pressed reset
+    not is_key_pressed begin
+then
+    goto @wait_for_press
 end
 
-var
-    index : int
-    gxtname : string
+:loop
+wait 10
+if index > 29
+then
+    goto @do_it_again
 end
-
-0@ = 0
-while not is_key_pressed 0x67 // numpad 7
-    wait 10
-end
-
-while true
-    wait 10
-    if 0@ > 29
-    then
-        break
-    end
-    if is_key_pressed 0x67
-    then
-        gosub @printnum
-        clear_prints
-        wait 100
-        print_now 1@s 5000 1
-        0@++
-        while is_key_pressed 0x67
-            wait 10
-        end
-    end
-    if is_key_pressed 0x68
-    then
-        clear_prints
-    end
-    if is_key_pressed 0x69
-    then
-        clear_prints
-        0@ = 0
+if is_key_pressed next
+then
+    gosub @printnum
+    clear_prints
+    wait 100
+    print_now gxt 5000 1
+    index++
+    while is_key_pressed next
+        wait 10
     end
 end
-
-terminate_this_custom_script
+if is_key_pressed clear
+then
+    clear_prints
+    while is_key_pressed clear
+        wait 10
+    end
+end
+if is_key_pressed reset
+then
+    clear_prints
+    index = 0
+    while is_key_pressed reset
+        wait 10
+    end
+end
+if is_key_pressed begin
+then
+    goto @start_of_script
+end
+goto @loop
 
 :printnum
-switch 0@
-case 0
-    05AA: set_lvar_text_label gxtname = 'MSZPT00'
-case 1
-    05AA: set_lvar_text_label gxtname = 'MSZPT01'
-case 2
-    05AA: set_lvar_text_label gxtname = 'MSZPT02'
-case 3
-    05AA: set_lvar_text_label gxtname = 'MSZPT03'
-case 4
-    05AA: set_lvar_text_label gxtname = 'MSZPT04'
-case 5
-    05AA: set_lvar_text_label gxtname = 'MSZPT05'
-case 6
-    05AA: set_lvar_text_label gxtname = 'MSZPT06'
-case 7
-    05AA: set_lvar_text_label gxtname = 'MSZPT07'
-case 8
-    05AA: set_lvar_text_label gxtname = 'MSZPT08'
-case 9
-    05AA: set_lvar_text_label gxtname = 'MSZPT09'
-case 10
-    05AA: set_lvar_text_label gxtname = 'MSZPT10'
-case 11
-    05AA: set_lvar_text_label gxtname = 'MSZPT11'
-case 12
-    05AA: set_lvar_text_label gxtname = 'MSZPT12'
-case 13
-    05AA: set_lvar_text_label gxtname = 'MSZPT13'
-case 14
-    05AA: set_lvar_text_label gxtname = 'MSZPT14'
-case 15
-    05AA: set_lvar_text_label gxtname = 'MSZPT15'
-case 16
-    05AA: set_lvar_text_label gxtname = 'MSZPT16'
-case 17
-    05AA: set_lvar_text_label gxtname = 'MSZPT17'
-case 18
-    05AA: set_lvar_text_label gxtname = 'MSZPT18'
-case 19
-    05AA: set_lvar_text_label gxtname = 'MSZPT19'
-case 20
-    05AA: set_lvar_text_label gxtname = 'MSZPT20'
-case 21
-    05AA: set_lvar_text_label gxtname = 'MSZPT21'
-case 22
-    05AA: set_lvar_text_label gxtname = 'MSZPT22'
-case 23
-    05AA: set_lvar_text_label gxtname = 'MSZPT23'
-case 24
-    05AA: set_lvar_text_label gxtname = 'MSZPT24'
-case 25
-    05AA: set_lvar_text_label gxtname = 'MSZPT25'
-case 26
-    05AA: set_lvar_text_label gxtname = 'MSZPT26'
-case 27
-    05AA: set_lvar_text_label gxtname = 'MSZPT27'
-case 28
-    05AA: set_lvar_text_label gxtname = 'MSZPT28'
-case 29
-    05AA: set_lvar_text_label gxtname = 'MSZPT29'
-end
+switch_start index 29 True @c_0 1 @c_1 2 @c_2 3 @c_3 4 @c_4 5 @c_5 6 @c_6 7 @c_7
+switch_continued 8 @c_8 9 @c_9 10 @c10 11 @c11 12 @c12 13 @c13 14 @c14 15 @c15 16 @c16
+switch_continued 17 @c17 18 @c18 19 @c19 20 @c20 21 @c21 22 @c22 23 @c23 24 @c24 25 @c25
+switch_continued 26 @c26 27 @c27 28 @c28 29 @c29 0x3A 0x6D 0x73 0x7A 0x70 0x72 0x69 0x6E 0x74 0x3A
+
+:c_0
+gxt = 'MSZPT00'
+return
+
+:c_1
+gxt = 'MSZPT01'
+return
+
+:c_2
+gxt = 'MSZPT02'
+return
+
+:c_3
+gxt = 'MSZPT03'
+return
+
+:c_4
+gxt = 'MSZPT04'
+return
+
+:c_5
+gxt = 'MSZPT05'
+return
+
+:c_6
+gxt = 'MSZPT06'
+return
+
+:c_7
+gxt = 'MSZPT07'
+return
+
+:c_8
+gxt = 'MSZPT08'
+return
+
+:c_9
+gxt = 'MSZPT09'
+return
+
+:c10
+gxt = 'MSZPT10'
+return
+
+:c11
+gxt = 'MSZPT11'
+return
+
+:c12
+gxt = 'MSZPT12'
+return
+
+:c13
+gxt = 'MSZPT13'
+return
+
+:c14
+gxt = 'MSZPT14'
+return
+
+:c15
+gxt = 'MSZPT15'
+return
+
+:c16
+gxt = 'MSZPT16'
+return
+
+:c17
+gxt = 'MSZPT17'
+return
+
+:c18
+gxt = 'MSZPT18'
+return
+
+:c19
+gxt = 'MSZPT19'
+return
+
+:c20
+gxt = 'MSZPT20'
+return
+
+:c21
+gxt = 'MSZPT21'
+return
+
+:c22
+gxt = 'MSZPT22'
+return
+
+:c23
+gxt = 'MSZPT23'
+return
+
+:c24
+gxt = 'MSZPT24'
+return
+
+:c25
+gxt = 'MSZPT25'
+return
+
+:c26
+gxt = 'MSZPT26'
+return
+
+:c27
+gxt = 'MSZPT27'
+return
+
+:c28
+gxt = 'MSZPT28'
+return
+
+:c29
+gxt = 'MSZPT29'
 return

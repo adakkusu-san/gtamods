@@ -1,0 +1,209 @@
+{$CLEO .cs}
+{$NOSOURCE}
+script_name 'racethg'
+wait 2000
+var
+	$player1 : int
+	$scplayer : int
+end
+int t
+int raceflag
+int playaz
+int total_checks,total_checks_m1,total_checks_m2
+int total_laps,total_laps_m1
+int current_check,current_lap
+int stored_check,stored_lap
+int second_marker
+float check_x,check_y,check_z
+int out_of_car
+
+:start_of_script
+remove_blip second_marker
+
+// maybe figure out how to restore the original values for checkpoints
+cleo_call @checkpointColorS 4 116 64 88 128
+cleo_call @checkpointColorB 4 233 129 177 128
+
+while not t = get_script_struct_named 'CPRACE' // only for race tournament currently
+	wait 250
+end
+
+while raceflag >= 13 // for some reason this can happen sometimes
+	wait 250
+	if not t = get_script_struct_named 'CPRACE'
+	then goto @start_of_script
+	end
+	cleo_call @localvar 2 49 0 raceflag
+end
+
+while raceflag < 10 // wait until everything is set up
+	wait 250
+	if not t = get_script_struct_named 'CPRACE'
+	then goto @start_of_script
+	end
+	cleo_call @localvar 2 49 0 raceflag
+end
+
+// checkpoint colour needs to be changed _before_ it is created
+// the first one is created after the countdown, so we can change the
+// colour then and keep it
+cleo_call @checkpointColorS 4 116 64 88 128
+cleo_call @checkpointColorB 4 233 129 177 128
+cleo_call @localvar 2 442 0 playaz // for the arrays
+cleo_call @localvar 2 250 0 total_checks
+total_checks_m1 = total_checks
+total_checks_m1--
+total_checks_m2 = total_checks_m1
+total_checks_m2--
+cleo_call @localvar 2 224 0 total_laps
+total_laps_m1 = total_laps
+total_laps_m1--
+
+while raceflag < 11 // wait until the race started
+	wait 250
+	if not t = get_script_struct_named 'CPRACE'
+	then goto @start_of_script
+	end
+	cleo_call @localvar 2 49 0 raceflag
+end
+
+stored_check = -1
+stored_lap = -1
+goto @skip_waiting
+
+:loop
+// don't know how much to wait, so let's make it random
+t = generate_random_int_in_range 150 251
+wait t
+t = get_script_struct_named 'CPRACE'
+if not t > 0
+then goto @start_of_script
+end
+
+cleo_call @localvar 2 49 0 raceflag
+
+:skip_waiting
+
+if raceflag >= 11
+then
+	if does_blip_exist second_marker
+	then
+		if is_player_playing $player1
+		then
+			if not is_char_in_any_car $scplayer
+			then
+				if out_of_car == False
+				then
+					out_of_car = True
+					change_blip_display second_marker 0
+				end
+			else
+				if out_of_car == True
+				then
+					out_of_car = False
+					change_blip_display second_marker 3
+				end
+			end
+		end
+	end
+else
+	goto @start_of_script
+end
+
+cleo_call @localvar 2 257 playaz current_check
+cleo_call @localvar 2 273 playaz current_lap
+
+// only do these if the current checkpoint is different than before
+if not current_check == stored_check
+then
+	remove_blip second_marker
+	stored_check = current_check
+	if and
+		stored_check == total_checks_m1
+		stored_lap == total_laps_m1
+	then
+		/*
+		current_check--
+		if current_check <= 0
+		then
+			current_check = 0
+		end
+		*/
+	else
+		cleo_call @checkpointColorS 4 116 64 88 128
+		cleo_call @checkpointColorB 4 233 129 177 128
+		// second marker on the map
+		// for some reason, SA is the only one that shows a single marker on the map
+		// in the race missions?? Don't know why, so I decided to do something about it
+		if or
+			raceflag == 11
+			raceflag == 12
+		then
+			current_check++
+			if current_check >= total_checks
+			then
+				current_check = 1
+			end
+			cleo_call @localvar 2 454 current_check check_x
+			cleo_call @localvar 2 536 current_check check_y
+			cleo_call @localvar 2 618 current_check check_z
+			second_marker = add_blip_for_coord check_x check_y check_z
+			change_blip_colour second_marker 2 // blue
+			change_blip_scale second_marker 1
+		end
+		// it is only for the current lap because idk how to make it work with multiple
+	end
+	if stored_check >= total_checks_m2
+	then
+		// similar to the first checkpoint, we change the colour _before_ it is created,
+		// in this case it means after the "penultimate" checkpoint is created
+		cleo_call @checkpointColorB 4 233 220 129 128
+		if stored_check == total_checks_m1
+		then
+			// let's change the marker colour too
+			cleo_call @localvar 2 54 0 t
+			change_blip_colour t 2 // blue
+			// for some reason it'd change the colour of the arrow even after it is created
+			// and I don't feel like creating/removing the checkpoint by myself
+			// nor do I care to figure out how it's done, so this gotta do
+			cleo_call @checkpointColorS 4 116 109 64 128
+		end
+	end
+	cleo_call @localvar 2 257 playaz stored_check
+	cleo_call @localvar 2 273 playaz stored_lap
+end
+goto @loop
+
+:localvar
+0@ *= 4
+0@ += 0xA48960
+1@ *= 4
+0@ = read_memory_with_offset 0@ 1@ 4
+cleo_return 1 0@
+
+// originals from tweakssa thank you ^^
+:checkpointColorS
+write_memory 0x725E3E size 4 value 0@ vp 0
+write_memory 0x725E3C size 1 value 1@ vp 0
+write_memory 0x725E34 size 1 value 2@ vp 0
+write_memory 0x725E2C size 4 value 3@ vp 0
+cleo_return 0 0
+
+:checkpointColorB
+write_memory 0x49366A size 1 value 0x33 vp 0
+write_memory 0x49366B size 1 value 0xC9 vp 0
+write_memory 0x49366C size 1 value 0xB1 vp 0
+write_memory 0x49366D size 1 value 0@ vp 0
+write_memory 0x493665 size 1 value 0x33 vp 0
+write_memory 0x493666 size 1 value 0xD2 vp 0
+write_memory 0x493667 size 1 value 0xB2 vp 0
+write_memory 0x493668 size 1 value 1@ vp 0
+write_memory 0x493655 size 1 value 0x33 vp 0
+write_memory 0x493656 size 1 value 0xC9 vp 0
+write_memory 0x493657 size 1 value 0xB1 vp 0
+write_memory 0x493658 size 1 value 2@ vp 0
+write_memory 0x493651 size 1 value 0x33 vp 0
+write_memory 0x493652 size 1 value 0xD2 vp 0
+write_memory 0x493653 size 1 value 0xB2 vp 0
+write_memory 0x493654 size 1 value 3@ vp 0
+cleo_return 0 0

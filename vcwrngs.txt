@@ -1,0 +1,259 @@
+{$CLEO .cs}
+{$NOSOURCE}
+script_name 'vcwrngs'
+
+int labelPointer
+if not labelPointer > 0
+then
+	terminate_this_custom_script
+end
+
+int t,i,o,addr
+int r,g,b,l
+int colors = get_label_pointer @colorStore
+int flags
+int modelid
+float x,y,z
+
+const d = 0.5 // temp
+
+wait 2000
+wait 0
+
+:loop
+i = 0
+l = 0
+o = labelPointer
+addr = 0x9788C0
+
+while i < 620
+
+	switch_start i 10 True @sSkip 0 @s_1 62 @s_2 124 @s_3 186 @s_4 248 @s_5 310 @s_6 372 @s_7
+	switch_continued 434 @s_8 496 @s_9 558 @s10 99 9 99 9 99 9 99 9 99 9 99 9
+
+	:s_1
+	:s_2
+	:s_3
+	:s_4
+	:s_5
+	:s_6
+	:s_7
+	:s_8
+	:s_9
+	:s10
+	:check_again
+	if or
+		has_cutscene_loaded
+		get_fading_status
+		not is_player_playing $player1
+		not is_player_control_on $player1
+	then
+		wait 1000
+		goto @check_again
+	else
+		wait 0
+	end
+
+	:sSkip
+
+	if l > 10
+	then
+		goto @skip_it
+	end
+
+	flags = read_memory_with_offset addr 0x1D 1
+	if or
+		is_bit_set flags 0
+		not is_bit_set flags 3
+	then
+		goto @skip_it
+	end
+
+	modelid = read_memory_with_offset addr 0x18 2
+
+	modelid -= 320
+
+	if or
+		modelid < 0
+		modelid >= 54
+	then
+		// TODO other weapons and such
+
+		/*
+		switch_start i ? True @wSkip 1 1 2 2 3 3 4 4 5 5 6 6 7 7
+		switch_continued 8 8 9 9 10 10 11 11 12 12 13 13 14 14 15 15 16 16
+		953 // oyster
+		954 // horseshoe
+		1212 // money
+		1239 // info
+		1240 // health
+		//1241 // adrenaline
+		1242 // armour
+		1247 // bribe
+		//1248 // bonus
+		1253 // snapshot
+		//1254 // skullfrenzy
+		1272 // property Locked
+		1273 // property FSale
+		1274 // bigdolla
+		1275 // clothesp
+		//1276 // package1
+		1277 // pickupsave
+		//1313 // skullfrenzy2
+		//1314 // twoplayer
+		:wSkip
+		*/
+		goto @skip_it
+	end
+
+	t = read_memory_with_offset addr 0x10 2
+	cleo_call @signage 1 t x
+
+	t = read_memory_with_offset addr 0x12 2
+	cleo_call @signage 1 t y
+
+	t = read_memory_with_offset addr 0x14 2
+	cleo_call @signage 1 t z
+
+	if not is_point_on_screen x y z 1.0
+	then goto @skip_it
+	end
+
+	switch_start modelid 43	True @tSkip 1 @t10 2 @t10 3 @t10 4 @t10 5 @t10 6 @t10 11 @t_0
+	switch_continued 13 @t_1 14 @t_1 15 @t_1 16 @t_1 17 @t_1 18 @t_1 19 @t_1 21 @t_1 22 @t_8
+	switch_continued 23 @t_8 24 @t_8 26 @t_2 27 @t_2 28 @t_2 29 @t_3 30 @t_3 31 @t_3 32 @t_4
+	switch_continued 33 @t_4 35 @t_5 36 @t_5 37 @t_6 38 @t_6 39 @t_7 40 @t_7 41 @t_7 42 @t_7
+	switch_continued 43 @t_8 44 @t12 45 @t_9 46 @t_9 47 @t_9 48 @t11 49 @t11 51 @t11 52 @t_4
+
+	:t_0
+	t = 0
+	goto @t99
+
+	:t_1
+	t = 1
+	goto @t99
+
+	:t_2
+	t = 2
+	goto @t99
+
+	:t_3
+	t = 3
+	goto @t99
+
+	:t_4
+	t = 4
+	goto @t99
+
+	:t_5
+	t = 5
+	goto @t99
+
+	:t_6
+	t = 6
+	goto @t99
+
+	:t_7
+	t = 7
+	goto @t99
+
+	:t_8
+	t = 8
+	goto @t99
+
+	:t_9
+	t = 9
+	goto @t99
+
+	:t10
+	t = 10
+	goto @t99
+
+	:t11
+	t = 11
+	goto @t99
+
+	:t12
+	t = 12
+
+	:t99
+	t *= 3
+	t += colors
+	r = read_memory_with_offset t 0 1
+	g = read_memory_with_offset t 1 1
+	b = read_memory_with_offset t 2 1
+
+	write_memory_with_offset o  0 2 0x04D5
+	write_memory_with_offset o  2 1 0x06
+	write_memory_with_offset o  3 4 x
+	write_memory_with_offset o  7 1 0x06
+	write_memory_with_offset o  8 4 y
+	write_memory_with_offset o 12 1 0x06
+	write_memory_with_offset o 13 4 z
+	write_memory_with_offset o 17 1 0x06
+	write_memory_with_offset o 18 4 d
+	write_memory_with_offset o 22 1 0x04
+	write_memory_with_offset o 23 1 0
+	write_memory_with_offset o 24 1 0x04
+	write_memory_with_offset o 25 1 0
+	write_memory_with_offset o 26 1 0x05
+	write_memory_with_offset o 27 2 r
+	write_memory_with_offset o 29 1 0x05
+	write_memory_with_offset o 30 2 g
+	write_memory_with_offset o 32 1 0x05
+	write_memory_with_offset o 33 2 b
+
+	// ----- -- ---- x ---- -- ---- y ---- -- ---- z ---- -- --radius--- -- -t -- -f -- - r - -- - g - -- - b -
+	// D5 04 06 00 40 9A 44 06 00 40 9A C4 06 00 00 00 00 06 00 00 80 40 04 00 04 00 05 A4 00 05 28 00 05 B2 00
+	// 51 00 // return
+
+	o += 35
+	l++
+	:tSkip
+
+	:skip_it
+
+	i++
+	addr += 0x20
+end
+write_memory o 2 0x0051 0 // return
+goto @loop
+
+:signage
+if is_bit_set 0@ 15
+then
+	// idk how to do it with bitwise
+	1@ = 16
+	while 1@ < 32
+		set_bit 0@ 1@
+		1@++
+	end
+end
+0093: 2@ =# 0@
+2@ /= 8.0
+cleo_return 1 2@
+
+:colorStore
+hex // originally from https://github.com/yugecin/scmcleoscripts
+	// edited to be with weapontype to avoid repeats
+	80 80 80 // 0 brass
+	61 C2 F7 // 1 meele
+	95 C2 18 // 2 pistol
+	2D 9B 5A // 3 shotgun
+	FF E3 4F // 4 uzi
+	FE 89 00 // 5 rifle
+	F9 83 D7 // 6 sniper
+	A4 28 B2 // 7 heavy
+	1B 59 82 // 8 thrown
+	C2 F7 61 // 9 special
+	F7 E1 61 // 10 gift
+	61 F7 E1 // 11 parachute
+	1B 59 82 // 12 detonator
+end
+
+/*
+:extraColors
+hex
+	00 00 00
+end
+*/

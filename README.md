@@ -26,6 +26,15 @@ Simple but maybe unstable
 * teleini: 
 [Info](https://github.com/adakkusu-san/gtamods/tree/teleini) |
 [Download](https://github.com/adakkusu-san/gtamods/archive/refs/heads/teleini.zip)
+* blip3d: 
+[Info](https://github.com/adakkusu-san/gtamods/tree/blip3d) |
+[Download](https://github.com/adakkusu-san/gtamods/archive/refs/heads/blip3d.zip)
+* racecheckpoint: 
+[Info](https://github.com/adakkusu-san/gtamods/tree/racecheckpoint) |
+[Download](https://github.com/adakkusu-san/gtamods/archive/refs/heads/racecheckpoint.zip)
+* glowpick: 
+[Info](https://github.com/adakkusu-san/gtamods/tree/glowpick) |
+[Download](https://github.com/adakkusu-san/gtamods/archive/refs/heads/glowpick.zip)
 
 Speedrun purpose
 * om0: 

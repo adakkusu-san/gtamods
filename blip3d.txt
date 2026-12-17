@@ -1,17 +1,19 @@
 {$CLEO .cs}
 {$NOSOURCE}
 {$USE CLEO+}
-script_name 'blip3ds'
-int labelPointer,t
+script_name 'blip3dm'
+wait 2000
 
-while not t = get_script_struct_named 'blip3dl'
-    wait 250
-end
-
-while not labelPointer > 0
-    wait 1000
-    labelPointer = get_thread_var t 0
-end
+int labelPointer = get_label_pointer @storageData
+int i,o,addr
+int color,_entity
+float posx,posy,posz
+int enex,icon,flag,entity_type
+float x,y,z
+float dist,maxDist
+int r,g,b,t,l
+int scale
+float wX,wY,sX,sY
 
 var
     $main_visible_area : int
@@ -25,26 +27,27 @@ var
     $i : int
 end
 
-int i,o,addr
-int color,_entity
-float posx,posy,posz
-int enex,icon,flag,entity_type
-float x,y,z
-float dist
-float maxDist
-int r,g,b
-int scale
-float wX,wY,sX,sY
+const
+    byteIcon = 0
+    byteX = 1
+    byteY = 5
+    byteDistance = 9
+    byteColorR = 13
+    byteColorG = 14
+    byteColorB = 15
+    byteT = 16
+    byteScale = 17
+end
 
-wait 2000
+use_text_commands True
+gosub @icon_sprite_setup
 wait 0
 
 :loop
-//wait 0
 i = 0
 o = labelPointer
 addr = 0xBA86F0
-
+l = 0
 while i < 175
 
     switch_start i 4 True @s9 0 @s0 44 @s1 88 @s2 132 @s3 0x42 0x6C 0x69 0x70 0x33 0x44
@@ -74,10 +77,16 @@ while i < 175
         wait 1000
         goto @check_again
     else
+        cleo_call @draw_all_of_them 2 labelPointer 0
         wait 0
     end
 
     :s9
+
+    if l >= 16
+    then
+        goto @skipAll
+    end
 
     flag = read_memory_with_offset addr offset 37 size 1 // bFlags
     entity_type = read_memory_with_offset addr offset 38 size 1 // bFlags2
@@ -86,6 +95,13 @@ while i < 175
         is_bit_set entity_type 1
     then
         entity_type /= 4
+
+        if and
+            entity_type == 5
+            $onmission == True
+        then
+            goto @skipAll
+        end
 
         if and
             not entity_type == 6
@@ -168,109 +184,109 @@ while i < 175
 
             if dist < 800.0
             then gosub @continuation
-            else gosub @not_valid
             end
-        else gosub @not_valid // type = 6 or 8
-        end
-    else gosub @not_valid // flag / type != 1
-    end
+        end // type not = 6 or 8
+    end // flag / type = 1
+
+    :skipAll
     i++
-    o += 18
     addr += 0x28
 end // while
+
+write_memory_with_offset o byteIcon 1 0x00
 goto @loop
 
 :not_valid
-write_memory_with_offset o 16 1 0x00
 return
 
 :continuation
-color = read_memory_with_offset addr offset 0 size 4 // dwColourID
 icon = read_memory_with_offset addr offset 36 size 1 // bIcon
-scale = read_memory_with_offset addr offset 0x1C size 1 // bSize
 
-:color_id
-$temp_integer_4 = 16
-
-if is_bit_set flag 7
+if icon < 4
 then
-    goto @c_0 // red
+    color = read_memory_with_offset addr offset 0 size 4 // dwColourID
+    scale = read_memory_with_offset addr offset 0x1C size 1 // bSize
+
+    :color_id
+    $temp_integer_4 = 16
+
+    if is_bit_set flag 7
+    then
+        goto @c_0 // red
+    end
+
+    if and
+        color == 7
+        is_bit_set flag 3
+    then
+        goto @c_7 // blue
+    end
+
+    if is_bit_set flag 6
+    then
+        goto @c_7 // blue
+    end
+
+    switch_start color 9 True @cHex 0 @c_0 1 @c_1 2 @c_2 3 @c_3 4 @c_4 5 @c_5 6 @c_6
+    switch_continued 7 @c_0 8 @c_4 0x3D 0x6D 0x75 0x72 0x61 0x73 0x6F 0x72 0x61 0x7A 0x6F 0x6E 0x65 0x3D
+
+    :c_0 // red
+    $temp_integer_3 = 0
+    goto @cVars
+
+    :c_1 // green
+    $temp_integer_3 = 1
+    goto @cVars
+
+    :c_2 // lightblue
+    $temp_integer_3 = 3
+    goto @cVars
+
+    :c_3 // white
+    $temp_integer_3 = 4
+    goto @cVars
+
+    :c_4 // yellow
+    $temp_integer_3 = 11
+    goto @cVars
+
+    :c_5 // purple
+    $temp_integer_3 = 0
+    $temp_integer_4 = 13
+    goto @cVars
+
+    :c_6 // cyan
+    $temp_integer_3 = 13
+    $temp_integer_4 = 4
+    goto @cVars
+
+    :c_7 // blue
+    $temp_integer_3 = 13
+    goto @cVars
+
+    :cHex // custom
+    b = read_memory_with_offset addr offset 1 size 1
+    g = read_memory_with_offset addr offset 2 size 1
+    r = read_memory_with_offset addr offset 3 size 1
+    goto @cEnd
+
+    :cVars
+    get_hud_colour $temp_integer_3 r g b t
+    if $temp_integer_4 < 15
+    then
+        get_hud_colour $temp_integer_4 $temp_integer_1 $temp_integer_2 $temp_integer_3 t
+        :division_and_addition
+        r /= 2
+        g /= 2
+        b /= 2
+        $temp_integer_1 /= 2
+        $temp_integer_2 /= 2
+        $temp_integer_3 /= 2
+        r += $temp_integer_1
+        g += $temp_integer_2
+        b += $temp_integer_3
+    end
 end
-
-if and
-    color == 7
-    is_bit_set flag 3
-then
-    goto @c_7 // blue
-end
-
-if is_bit_set flag 6
-then
-    goto @c_7 // blue
-end
-
-switch_start color 9 True @cHex 0 @c_0 1 @c_1 2 @c_2 3 @c_3 4 @c_4 5 @c_5 6 @c_6
-switch_continued 7 @c_0 8 @c_4 0x3D 0x6D 0x75 0x72 0x61 0x73 0x6F 0x72 0x61 0x7A 0x6F 0x6E 0x65 0x3D
-
-:c_0 // red
-$temp_integer_3 = 0
-goto @cVars
-
-:c_1 // green
-$temp_integer_3 = 1
-goto @cVars
-
-:c_2 // lightblue
-$temp_integer_3 = 3
-goto @cVars
-
-:c_3 // white
-$temp_integer_3 = 4
-goto @cVars
-
-:c_4 // yellow
-$temp_integer_3 = 11
-goto @cVars
-
-:c_5 // purple
-$temp_integer_3 = 0
-$temp_integer_4 = 13
-goto @cVars
-
-:c_6 // cyan
-$temp_integer_3 = 13
-$temp_integer_4 = 4
-goto @cVars
-
-:c_7 // blue
-$temp_integer_3 = 13
-goto @cVars
-
-:cHex // custom
-b = read_memory_with_offset addr offset 1 size 1
-g = read_memory_with_offset addr offset 2 size 1
-r = read_memory_with_offset addr offset 3 size 1
-goto @cEnd
-
-:cVars
-get_hud_colour $temp_integer_3 r g b t
-if $temp_integer_4 < 15
-then
-    get_hud_colour $temp_integer_4 $temp_integer_1 $temp_integer_2 $temp_integer_3 t
-
-    :division_and_addition
-    r /= 2
-    g /= 2
-    b /= 2
-    $temp_integer_1 /= 2
-    $temp_integer_2 /= 2
-    $temp_integer_3 /= 2
-    r += $temp_integer_1
-    g += $temp_integer_2
-    b += $temp_integer_3
-
-end
-
 :cEnd
 
 //if is_point_on_screen posx posy posz 10.0
@@ -341,9 +357,7 @@ then
             else t = 90
             end
             gosub @draw_icon_anyway
-        else gosub @not_valid
         end
-
         :lSkip
     else
         if not is_line_of_sight_clear posx posy posz x y z solid 1 car 0 actor 0 object 0 particle 0
@@ -390,8 +404,6 @@ then
                 $temp_integer_4 = 120 // 240 / 2
                 gosub @do_thing_if_obscured_or_not_and_draw
                 */
-            else
-                gosub @not_valid
             end
         else
             t = 180
@@ -406,11 +418,9 @@ then
             $temp_integer_2 = 140 // 240 / 1.5 - 20
             $temp_integer_3 = 100 // 240 / 2 - 20
             $temp_integer_4 = 60 // 240 / 3 - 20
-            gosub @do_thing_if_obscured_or_not_and_draw
+            goto @do_thing_if_obscured_or_not_and_draw
         end
     end
-else
-    gosub @not_valid
 end
 //end
 return
@@ -433,16 +443,156 @@ else t = clamp_int t 0 $temp_integer_4
 end
 
 :draw_icon_anyway
-write_memory_with_offset o 0 4 wX
-write_memory_with_offset o 4 4 wY
-write_memory_with_offset o 8 4 dist
-write_memory_with_offset o 12 1 r
-write_memory_with_offset o 13 1 g
-write_memory_with_offset o 14 1 b
-write_memory_with_offset o 15 1 t
+write_memory_with_offset o byteX 4 wX
+write_memory_with_offset o byteY 4 wY
+write_memory_with_offset o byteDistance 4 dist
 if icon == 0
-then icon = 1
+then
+    write_memory_with_offset o byteColorR 1 r
+    write_memory_with_offset o byteColorG 1 g
+    write_memory_with_offset o byteColorB 1 b
+    icon = 1
 end
-write_memory_with_offset o 16 1 icon
-write_memory_with_offset o 17 1 scale
+write_memory_with_offset o byteT 1 t
+write_memory_with_offset o byteScale 1 scale
+write_memory_with_offset o byteIcon 1 icon
+o += 18
+l++
 return
+
+:icon_sprite_setup
+remove_texture_dictionary
+load_texture_dictionary 'blips3d'
+
+:bOther
+load_sprite 1 "centre"
+load_sprite 2 "arrow"
+load_sprite 3 "north"
+load_sprite 4 "airYard"
+load_sprite 5 "ammugun"
+load_sprite 6 "barbers"
+load_sprite 8 "boatyard"
+load_sprite 9 "burgerShot"
+load_sprite 10 "bulldozer"
+load_sprite 13 "chicken"
+load_sprite 16 "diner"
+load_sprite 17 "emmetGun"
+load_sprite 18 "enemyAttack"
+load_sprite 19 "fire"
+load_sprite 20 "girlfriend"
+load_sprite 26 "modGarage"
+load_sprite 28 "pizza"
+load_sprite 30 "propertyG"
+load_sprite 31 "propertyR"
+load_sprite 32 "race"
+load_sprite 34 "saveGame"
+load_sprite 38 "tattoo"
+load_sprite 44 "tshirt"
+load_sprite 47 "dateDisco"
+load_sprite 48 "dateDrink"
+load_sprite 49 "dateFood"
+load_sprite 50 "truck"
+load_sprite 52 "Flag"
+load_sprite 53 "gym"
+load_sprite 54 "impound"
+load_sprite 55 "light"
+load_sprite 56 "runway"
+load_sprite 62 "spray"
+
+:bMission
+load_sprite 7 "BIGSMOKE"
+load_sprite 11 "CATALINAPINK"
+load_sprite 12 "CESARVIAPANDO"
+load_sprite 14 "CJ"
+load_sprite 15 "CRASH1"
+load_sprite 21 "hostpital"
+load_sprite 22 "LocoSyndicate"
+load_sprite 23 "MADDOG"
+load_sprite 24 "mafiaCasino"
+load_sprite 25 "MCSTRAP"
+load_sprite 27 "OGLOC"
+load_sprite 29 "police"
+load_sprite 33 "RYDER"
+load_sprite 35 "school"
+load_sprite 36 "qmark"
+load_sprite 37 "SWEET"
+load_sprite 39 "THETRUTH"
+load_sprite 41 "TorenoRanch"
+load_sprite 42 "triads"
+load_sprite 43 "triadsCasino"
+load_sprite 45 "WOOZIE"
+load_sprite 46 "ZERO"
+load_sprite 51 "cash"
+load_sprite 57 "gangB"
+load_sprite 58 "gangP"
+load_sprite 59 "gangY"
+load_sprite 60 "gangN"
+load_sprite 61 "gangG"
+
+:bDef
+load_sprite 40 "waypoint"
+return
+
+:draw_all_of_them
+const
+    _o = 0@
+    _i = 1@
+    _c = 2@
+    _x = 3@
+    _y = 4@
+    _t = 5@
+    _r = 6@
+    _g = 7@
+    _b = 8@
+    _d = 9@
+end
+while _i < 16
+    _c = read_memory_with_offset _o byteIcon 1
+    if _c > 0
+    then
+        _x = read_memory_with_offset _o byteX 4
+        _y = read_memory_with_offset _o byteY 4
+        _t = read_memory_with_offset _o byteT 1
+        set_sprites_draw_before_fade True
+        if _c > 1
+        then
+            _c--
+            draw_sprite _c _x _y 14.0 12.0 255 255 255 _t
+        else
+            _r = read_memory_with_offset _o byteColorR 1
+            _g = read_memory_with_offset _o byteColorG 1
+            _b = read_memory_with_offset _o byteColorB 1
+            _i = read_memory_with_offset _o byteScale 1
+            if _i > 2
+            then
+                _d = 8.0
+            else
+                _d = 6.0
+            end
+            draw_rect _x _y _d _d 0 0 0 _t
+            _d -= 3.0
+            set_sprites_draw_before_fade True
+            draw_rect _x _y _d _d _r _g _b _t
+        end
+        _d = read_memory_with_offset _o byteDistance 4
+        _y += 3.5
+        set_text_scale 0.175 0.8575
+        set_text_edge 1 0 0 0 _t
+        set_text_colour 225 225 225 _t
+        set_text_centre True
+        set_text_centre_size 640.0
+        set_text_draw_before_fade True
+        display_text_formatted _x _y "%.1Fm" _d
+    else
+        goto @skip_it
+    end
+    _i++
+    _o += 18
+end // while
+:skip_it
+cleo_return 0 0
+
+:storageData
+hex
+    00(290) // 18 * 16 + 2
+end

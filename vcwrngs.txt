@@ -1,14 +1,19 @@
 {$CLEO .cs}
 {$NOSOURCE}
+{$USE CLEO+}
 script_name 'vcwrngs'
+int labelPointer,t
 
-int labelPointer
-if not labelPointer > 0
-then
-    terminate_this_custom_script
+while not t = get_script_struct_named 'vcwrngl'
+    wait 250
 end
 
-int t,i,o,addr
+while not labelPointer > 0
+    wait 1000
+    labelPointer = get_thread_var t 0
+end
+
+int i,o,addr
 int r,g,b,l
 int colors = get_label_pointer @colorStore
 int flags
@@ -52,6 +57,7 @@ while i < 620
         goto @check_again
     else
         wait 0
+        write_memory 0x48BFA5 4 0x60 0
     end
 
     :sSkip
@@ -70,9 +76,7 @@ while i < 620
     end
 
     modelid = read_memory_with_offset addr 0x18 2
-
     modelid -= 320
-
     if or
         modelid < 0
         modelid >= 54
@@ -123,7 +127,7 @@ while i < 620
     switch_continued 13 @t_1 14 @t_1 15 @t_1 16 @t_1 17 @t_1 18 @t_1 19 @t_1 21 @t_1 22 @t_8
     switch_continued 23 @t_8 24 @t_8 26 @t_2 27 @t_2 28 @t_2 29 @t_3 30 @t_3 31 @t_3 32 @t_4
     switch_continued 33 @t_4 35 @t_5 36 @t_5 37 @t_6 38 @t_6 39 @t_7 40 @t_7 41 @t_7 42 @t_7
-    switch_continued 43 @t_8 44 @t12 45 @t_9 46 @t_9 47 @t_9 48 @t11 49 @t11 51 @t11 52 @t_4
+    switch_continued 43 @t_8 44 @t_8 45 @t_9 46 @t_9 47 @t_9 48 @t11 49 @t11 51 @t11 52 @t_4
 
     :t_0
     t = 0
@@ -171,10 +175,6 @@ while i < 620
 
     :t11
     t = 11
-    goto @t99
-
-    :t12
-    t = 12
 
     :t99
     t *= 3
@@ -248,7 +248,6 @@ hex // originally from https://github.com/yugecin/scmcleoscripts
     C2 F7 61 // 9 special
     F7 E1 61 // 10 gift
     61 F7 E1 // 11 parachute
-    1B 59 82 // 12 detonator
 end
 
 /*

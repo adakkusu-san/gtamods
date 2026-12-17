@@ -1,40 +1,29 @@
 {$CLEO .cs}
 {$NOSOURCE}
 {$USE CLEO+}
-script_name 'vcwrngs'
-int labelPointer,t
+script_name 'vcwrngm'
+wait 2000
 
-while not t = get_script_struct_named 'vcwrngl'
-    wait 250
-end
-
-while not labelPointer > 0
-    wait 1000
-    labelPointer = get_thread_var t 0
-end
-
+int labelPointer = get_label_pointer @MAGIC
 int i,o,addr
-int r,g,b,l
+int r,g,b,t,l
 int colors = get_label_pointer @colorStore
 int flags
 int modelid
 float x,y,z
-
-const d = 0.5 // temp
-
-wait 2000
-wait 0
+const d = 0.7
 
 :loop
 i = 0
-l = 0
 o = labelPointer
 addr = 0x9788C0
+l = 0
 
 while i < 620
 
-    switch_start i 10 True @sSkip 0 @s_1 62 @s_2 124 @s_3 186 @s_4 248 @s_5 310 @s_6 372 @s_7
-    switch_continued 434 @s_8 496 @s_9 558 @s10 99 9 99 9 99 9 99 9 99 9 99 9
+    switch_start i 20 True @sSkip 0 @s_1 31 @s_2 62 @s_3 93 @s_4 124 @s_5 155 @s_6 186 @s_7
+    switch_continued 217 @s_8 248 @s_9 279 @s10 310 @s11 341 @s12 372 @s13 403 @s14 434 @s15 465 @s16
+    switch_continued 496 @s17 527 @s18 558 @s19 589 @s20 0x6d 0x73 0x7a 0x67 0x6c 0x70 0x69 0x63 0x6b 0x73
 
     :s_1
     :s_2
@@ -46,6 +35,16 @@ while i < 620
     :s_8
     :s_9
     :s10
+    :s11
+    :s12
+    :s13
+    :s14
+    :s15
+    :s16
+    :s17
+    :s18
+    :s19
+    :s20
     :check_again
     if or
         has_cutscene_loaded
@@ -56,13 +55,14 @@ while i < 620
         wait 1000
         goto @check_again
     else
-        wait 0
         write_memory 0x48BFA5 4 0x60 0
+        gosub @MAGIC
+        wait 0
     end
 
     :sSkip
 
-    if l > 10
+    if l >= 16
     then
         goto @skip_it
     end
@@ -123,7 +123,7 @@ while i < 620
     then goto @skip_it
     end
 
-    switch_start modelid 43    True @tSkip 1 @t10 2 @t10 3 @t10 4 @t10 5 @t10 6 @t10 11 @t_0
+    switch_start modelid 43 True @tSkip 1 @t10 2 @t10 3 @t10  4 @t10  5 @t10  6 @t10 11 @t_0
     switch_continued 13 @t_1 14 @t_1 15 @t_1 16 @t_1 17 @t_1 18 @t_1 19 @t_1 21 @t_1 22 @t_8
     switch_continued 23 @t_8 24 @t_8 26 @t_2 27 @t_2 28 @t_2 29 @t_3 30 @t_3 31 @t_3 32 @t_4
     switch_continued 33 @t_4 35 @t_5 36 @t_5 37 @t_6 38 @t_6 39 @t_7 40 @t_7 41 @t_7 42 @t_7
@@ -184,27 +184,27 @@ while i < 620
     b = read_memory_with_offset t 2 1
 
     write_memory_with_offset o  0 2 0x04D5
-    write_memory_with_offset o  2 1 0x06
+    //write_memory_with_offset o  2 1 0x06
     write_memory_with_offset o  3 4 x
-    write_memory_with_offset o  7 1 0x06
+    //write_memory_with_offset o  7 1 0x06
     write_memory_with_offset o  8 4 y
-    write_memory_with_offset o 12 1 0x06
+    //write_memory_with_offset o 12 1 0x06
     write_memory_with_offset o 13 4 z
-    write_memory_with_offset o 17 1 0x06
+    //write_memory_with_offset o 17 1 0x06
     write_memory_with_offset o 18 4 d
-    write_memory_with_offset o 22 1 0x04
+    //write_memory_with_offset o 22 1 0x04
     write_memory_with_offset o 23 1 0
-    write_memory_with_offset o 24 1 0x04
+    //write_memory_with_offset o 24 1 0x04
     write_memory_with_offset o 25 1 0
-    write_memory_with_offset o 26 1 0x05
+    //write_memory_with_offset o 26 1 0x05
     write_memory_with_offset o 27 2 r
-    write_memory_with_offset o 29 1 0x05
+    //write_memory_with_offset o 29 1 0x05
     write_memory_with_offset o 30 2 g
-    write_memory_with_offset o 32 1 0x05
+    //write_memory_with_offset o 32 1 0x05
     write_memory_with_offset o 33 2 b
 
     // ----- -- ---- x ---- -- ---- y ---- -- ---- z ---- -- --radius--- -- -t -- -f -- - r - -- - g - -- - b -
-    // D5 04 06 00 40 9A 44 06 00 40 9A C4 06 00 00 00 00 06 00 00 80 40 04 00 04 00 05 A4 00 05 28 00 05 B2 00
+    // D5 04 06 00 00 00 00 06 00 00 00 00 06 00 00 00 00 06 00 00 00 00 04 00 04 00 05 00 00 05 00 00 05 00 00
     // 51 00 // return
 
     o += 35
@@ -256,3 +256,27 @@ hex
     00 00 00
 end
 */
+
+:MAGIC
+hex // space for 16 dots/rings, should be plenty
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+    51 00 06 00(4) 06 00(4) 06 00(4) 06 00(4) 04 00 04 00 05 00(2) 05 00(2) 05 00(2)
+end
+return
+// just in case
+set_player_never_gets_tired $player1 True
+return

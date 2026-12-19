@@ -1,0 +1,350 @@
+{$CLEO .cs}
+{$NOSOURCE}
+script_name 'racecmb'
+wait 2000
+var
+    $player1 : int
+    $scplayer : int
+end
+int i,t,raceflag,playaz
+int total_checks,total_checks_m1,total_checks_m2
+int total_laps,total_laps_m1
+int current_check,current_lap
+int stored_check,stored_lap
+int second_marker
+float check_x,check_y,check_z
+int out_of_car
+string g
+int raceflag_var,current_check_var,current_lap_var
+float check_x_var,check_y_var,check_z_var
+int t_var,v
+
+:start_of_script
+remove_blip second_marker
+
+cleo_call @checkpointColorS 4 116 64 88 128
+cleo_call @checkpointColorB 4 233 129 177 128
+
+:check_again
+wait 250
+i = 0
+while i < 4
+    switch_start i 3 True @g0 1 @g1 2 @g2 3 @g3 0 0 0 0 0 0 0 0
+    :g0
+    g = 'CPRACE' // race tournament
+    goto @g9
+
+    :g1
+    g = 'TORENO1' // monster
+    goto @g9
+
+    :g2
+    g = 'MTBIKER' // mountain bike
+    goto @g9
+
+    :g3
+    g = 'TRIA' // triathalon
+    :g9
+
+    if t = get_script_struct_named g
+    then goto @out_of_the_loop
+    end
+
+    i++
+end
+goto @check_again
+
+:out_of_the_loop
+switch_start i 3 True @r0 1 @r1 2 @r2 3 @r3 0 0 0 0 0 0 0 0
+:r0
+raceflag_var = 49
+goto @r9
+
+:r2
+raceflag_var = 756
+goto @r9
+
+:r3
+raceflag_var = 940
+
+:r9
+raceflag = 0
+
+:wait_to_start
+if i == 0
+then
+    if or
+        raceflag < 10 // wait until everything is set up
+        raceflag >= 13 // for some reason this can happen sometimes
+    then
+        wait 250
+        if not t = get_script_struct_named g
+        then goto @start_of_script
+        end
+        cleo_call @localvar 2 raceflag_var 0 raceflag
+        goto @wait_to_start
+    end
+else
+    if or
+        i == 2
+        i == 3
+    then
+        while raceflag < 5
+            wait 250
+            if not t = get_script_struct_named g
+            then goto @start_of_script
+            end
+            cleo_call @localvar 2 raceflag_var 0 raceflag
+        end
+    end
+end
+
+:r1
+
+:setup_vars
+total_laps = 1
+
+switch_start i 4 True @s0 1 @s1 2 @s2 3 @s3 0 0 0 0 0 0 0 0
+:s0 // race tournament
+cleo_call @localvar 2 442 0 playaz // for the arrays
+cleo_call @localvar 2 224 0 total_laps
+current_check_var = 257
+current_lap_var = 273
+check_x_var = 454
+check_y_var = 536
+check_z_var = 618
+t_var = 54
+goto @s9
+
+:s1 // monster
+playaz = 0
+current_check_var = 89
+check_x_var = 90
+check_y_var = 125
+check_z_var = 160
+t_var = 82
+goto @s9
+
+:s2 // mountain bike
+cleo_call @localvar 2 757 0 playaz
+current_check_var = 745
+check_x_var = 103
+check_y_var = 223
+check_z_var = 343
+t_var = 755
+goto @s9
+
+:s3 // triathalon
+cleo_call @localvar 2 941 0 playaz
+current_check_var = 927
+check_x_var = 143
+check_y_var = 263
+check_z_var = 383
+t_var = 939
+:s9
+
+total_checks = 0
+while not total_checks > 0
+    wait 250
+
+    switch_start i 3 True @t0 1 @t1 2 @t2 3 @t3 0 0 0 0 0 0 0 0
+    :t0
+    cleo_call @localvar 2 250 0 total_checks
+    goto @t9
+
+    :t1
+    cleo_call @localvar 2 36 0 total_checks
+    goto @t9
+
+    :t2
+    cleo_call @localvar 2 700 0 total_checks
+    goto @t9
+
+    :t3
+    cleo_call @localvar 2 828 0 total_checks
+    :t9
+end
+
+// checkpoint colour needs to be changed _before_ it is created
+// the first one is created after the countdown, so we can change the
+// colour then and keep it
+cleo_call @checkpointColorS 4 116 64 88 128
+cleo_call @checkpointColorB 4 233 129 177 128
+
+if i == 1
+then total_checks--
+end
+
+total_checks_m1 = total_checks
+total_checks_m1--
+total_checks_m2 = total_checks_m1
+total_checks_m2--
+total_laps_m1 = total_laps
+total_laps_m1--
+
+switch_start i 3 True @a0 1 @a1 2 @a2 3 @a3 0 0 0 0 0 0 0 0
+:a0
+v = 11
+goto @waiting
+
+:a2
+:a3
+v = 7
+
+:waiting
+while raceflag < v // wait until the race started
+    wait 250
+    if not t = get_script_struct_named g
+    then goto @start_of_script
+    end
+    cleo_call @localvar 2 raceflag_var 0 raceflag
+end
+
+:a1
+stored_check = -1
+stored_lap = -1
+goto @skip_waiting
+
+:loop
+// don't know how much to wait, so let's make it random
+t = generate_random_int_in_range 50 101
+wait t
+t = get_script_struct_named g
+if not t > 0
+then goto @start_of_script
+end
+
+:skip_waiting
+
+switch_start i 3 True @f0 1 @f1 2 @f2 3 @f3 0 0 0 0 0 0 0 0
+
+:f0
+cleo_call @localvar 2 current_lap_var playaz current_lap
+
+:f2
+cleo_call @localvar 2 raceflag_var 0 raceflag
+
+if raceflag >= v
+then
+    :f1
+    if does_blip_exist second_marker
+    then
+        if is_player_playing $player1
+        then
+            if not is_char_in_any_car $scplayer
+            then
+                if out_of_car == False
+                then
+                    out_of_car = True
+                    change_blip_display second_marker 0
+                end
+            else
+                if out_of_car == True
+                then
+                    out_of_car = False
+                    change_blip_display second_marker 3
+                end
+            end
+        end
+    end
+else
+    goto @start_of_script
+end
+
+:f3
+
+cleo_call @localvar 2 current_check_var playaz current_check
+
+switch_start i 3 True @c0 1 @c1 2 @c2 3 @c3 0 0 0 0 0 0 0 0
+
+:c1
+current_check--
+
+:c2
+:c3
+current_lap = 0
+
+:c0
+:c9
+
+// only do these if the current checkpoint is different than before
+if or
+    not stored_check == current_check
+    not stored_lap == current_lap
+then
+    remove_blip second_marker
+    stored_check = current_check
+    stored_lap = current_lap
+    if or
+        not stored_check == total_checks_m1
+        not stored_lap == total_laps_m1
+    then
+        // second marker on the map
+        // for some reason, SA is the only one that shows a single marker on the map
+        // in the race missions?? Don't know why, so I decided to do something about it
+        current_check++
+        if current_check >= total_checks
+        then current_check = 1
+        end
+        if and
+            stored_check < total_checks
+            stored_lap < total_laps
+        then
+            cleo_call @localvar 2 check_x_var current_check check_x
+            cleo_call @localvar 2 check_y_var current_check check_y
+            cleo_call @localvar 2 check_z_var current_check check_z
+            second_marker = add_blip_for_coord check_x check_y check_z
+            change_blip_colour second_marker 2 // blue
+            change_blip_scale second_marker 1
+            if stored_check >= total_checks_m2
+            then
+                // similar to the first checkpoint, we change the colour _before_ it is created,
+                // in this case it means after the "penultimate" checkpoint is created
+                cleo_call @checkpointColorB 4 233 220 129 128
+            end
+        end
+    else
+        // let's change the marker colour too
+        cleo_call @localvar 2 t_var 0 t
+        change_blip_colour t 2 // blue
+        // for some reason it'd change the colour of the arrow even after it is created
+        // and I don't feel like creating/removing the checkpoint by myself
+        // nor do I care to figure out how it's done, so this gotta do
+        cleo_call @checkpointColorS 4 116 109 64 128
+    end
+end
+goto @loop
+
+:localvar
+0@ *= 4
+0@ += 0xA48960
+1@ *= 4
+0@ = read_memory_with_offset 0@ 1@ 4
+cleo_return 1 0@
+
+// originals from tweakssa thank you ^^
+:checkpointColorS
+write_memory 0x725E3E size 4 value 0@ vp 0
+write_memory 0x725E3C size 1 value 1@ vp 0
+write_memory 0x725E34 size 1 value 2@ vp 0
+write_memory 0x725E2C size 4 value 3@ vp 0
+cleo_return 0 0
+
+:checkpointColorB
+write_memory 0x49366A size 1 value 0x33 vp 0
+write_memory 0x49366B size 1 value 0xC9 vp 0
+write_memory 0x49366C size 1 value 0xB1 vp 0
+write_memory 0x49366D size 1 value 0@ vp 0
+write_memory 0x493665 size 1 value 0x33 vp 0
+write_memory 0x493666 size 1 value 0xD2 vp 0
+write_memory 0x493667 size 1 value 0xB2 vp 0
+write_memory 0x493668 size 1 value 1@ vp 0
+write_memory 0x493655 size 1 value 0x33 vp 0
+write_memory 0x493656 size 1 value 0xC9 vp 0
+write_memory 0x493657 size 1 value 0xB1 vp 0
+write_memory 0x493658 size 1 value 2@ vp 0
+write_memory 0x493651 size 1 value 0x33 vp 0
+write_memory 0x493652 size 1 value 0xD2 vp 0
+write_memory 0x493653 size 1 value 0xB2 vp 0
+write_memory 0x493654 size 1 value 3@ vp 0
+cleo_return 0 0

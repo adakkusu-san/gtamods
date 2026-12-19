@@ -9,9 +9,9 @@ int i,o,addr
 int r,g,b,t,l
 int colors = get_label_pointer @colorStore
 int flags
-int modelid
+int m
 float x,y,z
-const d = 0.7
+const d = 2.5
 
 :loop
 i = 0
@@ -55,7 +55,7 @@ while i < 620
 		wait 1000
 		goto @check_again
 	else
-		write_memory 0x48BFA5 4 0x60 0
+		write_memory 0x48BFA5 4 0x30 0
 		gosub @MAGIC
 		wait 0
 	end
@@ -75,41 +75,6 @@ while i < 620
 		goto @skip_it
 	end
 
-	modelid = read_memory_with_offset addr 0x18 2
-	modelid -= 320
-	if or
-		modelid < 0
-		modelid >= 54
-	then
-		// TODO other weapons and such
-
-		/*
-		switch_start i ? True @wSkip 1 1 2 2 3 3 4 4 5 5 6 6 7 7
-		switch_continued 8 8 9 9 10 10 11 11 12 12 13 13 14 14 15 15 16 16
-		953 // oyster
-		954 // horseshoe
-		1212 // money
-		1239 // info
-		1240 // health
-		//1241 // adrenaline
-		1242 // armour
-		1247 // bribe
-		//1248 // bonus
-		1253 // snapshot
-		//1254 // skullfrenzy
-		1272 // property Locked
-		1273 // property FSale
-		1274 // bigdolla
-		1275 // clothesp
-		//1276 // package1
-		1277 // pickupsave
-		//1313 // skullfrenzy2
-		//1314 // twoplayer
-		:wSkip
-		*/
-		goto @skip_it
-	end
-
 	t = read_memory_with_offset addr 0x10 2
 	cleo_call @signage 1 t x
 
@@ -123,84 +88,115 @@ while i < 620
 	then goto @skip_it
 	end
 
-	switch_start modelid 43 True @tSkip 1 @t10 2 @t10 3 @t10  4 @t10  5 @t10  6 @t10 11 @t_0
-	switch_continued 13 @t_1 14 @t_1 15 @t_1 16 @t_1 17 @t_1 18 @t_1 19 @t_1 21 @t_1 22 @t_8
-	switch_continued 23 @t_8 24 @t_8 26 @t_2 27 @t_2 28 @t_2 29 @t_3 30 @t_3 31 @t_3 32 @t_4
-	switch_continued 33 @t_4 35 @t_5 36 @t_5 37 @t_6 38 @t_6 39 @t_7 40 @t_7 41 @t_7 42 @t_7
-	switch_continued 43 @t_8 44 @t_8 45 @t_9 46 @t_9 47 @t_9 48 @t11 49 @t11 51 @t11 52 @t_4
+	m = read_memory_with_offset addr 0x18 2
+	m -= 320
+	if and
+		m >= 0
+		m < 54
+	then
+		switch_start m 43	True @tSkip  1 @t10  2 @t10  3 @t10  4 @t10  5 @t10  6 @t10 11 @t_0
+		switch_continued 13 @t_1 14 @t_1 15 @t_1 16 @t_1 17 @t_1 18 @t_1 19 @t_1 21 @t_1 22 @t_8
+		switch_continued 23 @t_8 24 @t_8 26 @t_2 27 @t_2 28 @t_2 29 @t_3 30 @t_3 31 @t_3 32 @t_4
+		switch_continued 33 @t_4 35 @t_5 36 @t_5 37 @t_6 38 @t_6 39 @t_7 40 @t_7 41 @t_7 42 @t_7
+		switch_continued 43 @t_8 44 @t_8 45 @t_9 46 @t_9 47 @t_9 48 @t11 49 @t11 51 @t11 52 @t_4
+	else
+		if m > 890
+		then
+			m -= 890
+			switch_start m 16 True @wSkip 2 @w2 29 @w4 30 @w4 31 @t_0 32 @w0 37 @w4 38 @w0
+			switch_continued 43 @w5 44 @t_0 62 @w2 63 @w3 64 @w4 65 @w2 67 @w2 103 @t_0 104 @t_0
+		else goto @skip_it
+		end
+	end
 
-	:t_0
+	:t_0 // default
 	t = 0
 	goto @t99
 
-	:t_1
+	:t_1 // meele
 	t = 1
 	goto @t99
 
-	:t_2
+	:t_2 // pistol
 	t = 2
 	goto @t99
 
-	:t_3
+	:t_3 // shotgun
 	t = 3
 	goto @t99
 
-	:t_4
+	:t_4 // uzi
 	t = 4
 	goto @t99
 
-	:t_5
+	:t_5 // rifle
 	t = 5
 	goto @t99
 
-	:t_6
+	:t_6 // sniper
 	t = 6
 	goto @t99
 
-	:t_7
+	:t_7 // heavy
 	t = 7
 	goto @t99
 
-	:t_8
+	:t_8 // thrown
 	t = 8
 	goto @t99
 
-	:t_9
+	:t_9 // special
 	t = 9
 	goto @t99
 
-	:t10
+	:t10 // gift
 	t = 10
 	goto @t99
 
-	:t11
+	:t11 // gift
 	t = 11
+	goto @t99
 
+	:w0 // health
+	t = 12
+	goto @w9
+
+	:w1 // bodyarmour
+	t = 13
+	goto @w9
+
+	:w2 // property Locked
+	t = 14
+	goto @w9
+
+	:w3 // property FSale
+	t = 15
+	goto @w9
+
+	:w4 // yellow
+	t = 16
+	goto @w9
+
+	:w5 // purple
+	t = 17
 	:t99
+	:w9
+
 	t *= 3
 	t += colors
 	r = read_memory_with_offset t 0 1
 	g = read_memory_with_offset t 1 1
 	b = read_memory_with_offset t 2 1
 
-	write_memory_with_offset o  0 2 0x04D5
-	//write_memory_with_offset o  2 1 0x06
-	write_memory_with_offset o  3 4 x
-	//write_memory_with_offset o  7 1 0x06
-	write_memory_with_offset o  8 4 y
-	//write_memory_with_offset o 12 1 0x06
-	write_memory_with_offset o 13 4 z
-	//write_memory_with_offset o 17 1 0x06
-	write_memory_with_offset o 18 4 d
-	//write_memory_with_offset o 22 1 0x04
-	write_memory_with_offset o 23 1 0
-	//write_memory_with_offset o 24 1 0x04
-	write_memory_with_offset o 25 1 0
-	//write_memory_with_offset o 26 1 0x05
-	write_memory_with_offset o 27 2 r
-	//write_memory_with_offset o 29 1 0x05
-	write_memory_with_offset o 30 2 g
-	//write_memory_with_offset o 32 1 0x05
+	write_memory_with_offset o  0 2 0x04D5 // 0x06
+	write_memory_with_offset o  3 4 x // 0x06
+	write_memory_with_offset o  8 4 y // 0x06
+	write_memory_with_offset o 13 4 z // 0x06
+	write_memory_with_offset o 18 4 d // 0x04
+	write_memory_with_offset o 23 1 0 // 0x04
+	write_memory_with_offset o 25 1 0 // 0x05
+	write_memory_with_offset o 27 2 r // 0x05
+	write_memory_with_offset o 30 2 g // 0x05
 	write_memory_with_offset o 33 2 b
 
 	// ----- -- ---- x ---- -- ---- y ---- -- ---- z ---- -- --radius--- -- -t -- -f -- - r - -- - g - -- - b -
@@ -209,7 +205,9 @@ while i < 620
 
 	o += 35
 	l++
+
 	:tSkip
+	:wSkip
 
 	:skip_it
 
@@ -236,7 +234,7 @@ cleo_return 1 2@
 :colorStore
 hex // originally from https://github.com/yugecin/scmcleoscripts
 	// edited to be with weapontype to avoid repeats
-	80 80 80 // 0 brass
+	80 80 80 // 0 default
 	61 C2 F7 // 1 meele
 	95 C2 18 // 2 pistol
 	2D 9B 5A // 3 shotgun
@@ -245,17 +243,19 @@ hex // originally from https://github.com/yugecin/scmcleoscripts
 	F9 83 D7 // 6 sniper
 	A4 28 B2 // 7 heavy
 	1B 59 82 // 8 thrown
-	C2 F7 61 // 9 special
-	F7 E1 61 // 10 gift
-	61 F7 E1 // 11 parachute
-end
 
-/*
-:extraColors
-hex
-	00 00 00
+	// these ones are from https://github.com/kagikn/GlowingPickupsSA
+	A6 E2 D2 // 9 special
+	F3 44 67 // 10 gift
+	3A 3D D9 // 11 parachute
+
+	FF 64 64 // w0 health
+	80 FF 80 // w1 bodyarmour
+	64 64 FF // w2 property Locked
+	64 FF 64 // w3 property FSale
+	FF FF 64 // w4 yellow
+	FF 8B F4 // w5 purple
 end
-*/
 
 :MAGIC
 hex // space for 16 dots/rings, should be plenty

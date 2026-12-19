@@ -20,7 +20,6 @@ int out_of_car
 :start_of_script
 remove_blip second_marker
 
-// maybe figure out how to restore the original values for checkpoints
 cleo_call @checkpointColorS 4 116 64 88 128
 cleo_call @checkpointColorB 4 233 129 177 128
 
@@ -28,20 +27,17 @@ while not t = get_script_struct_named 'CPRACE' // only for race tournament curre
 	wait 250
 end
 
-while raceflag >= 13 // for some reason this can happen sometimes
+:wait_to_start
+if or
+	raceflag < 10 // wait until everything is set up
+	raceflag >= 13 // for some reason this can happen sometimes
+then
 	wait 250
 	if not t = get_script_struct_named 'CPRACE'
 	then goto @start_of_script
 	end
 	cleo_call @localvar 2 49 0 raceflag
-end
-
-while raceflag < 10 // wait until everything is set up
-	wait 250
-	if not t = get_script_struct_named 'CPRACE'
-	then goto @start_of_script
-	end
-	cleo_call @localvar 2 49 0 raceflag
+	goto @wait_to_start
 end
 
 // checkpoint colour needs to be changed _before_ it is created
@@ -114,24 +110,17 @@ cleo_call @localvar 2 257 playaz current_check
 cleo_call @localvar 2 273 playaz current_lap
 
 // only do these if the current checkpoint is different than before
-if not current_check == stored_check
+if or
+	not stored_check == current_check
+	not stored_lap == current_lap
 then
 	remove_blip second_marker
 	stored_check = current_check
-	if and
-		stored_check == total_checks_m1
-		stored_lap == total_laps_m1
+	stored_lap = current_lap
+	if or
+		not stored_check == total_checks_m1
+		not stored_lap == total_laps_m1
 	then
-		/*
-		current_check--
-		if current_check <= 0
-		then
-			current_check = 0
-		end
-		*/
-	else
-		cleo_call @checkpointColorS 4 116 64 88 128
-		cleo_call @checkpointColorB 4 233 129 177 128
 		// second marker on the map
 		// for some reason, SA is the only one that shows a single marker on the map
 		// in the race missions?? Don't know why, so I decided to do something about it
@@ -144,33 +133,40 @@ then
 			then
 				current_check = 1
 			end
-			cleo_call @localvar 2 454 current_check check_x
-			cleo_call @localvar 2 536 current_check check_y
-			cleo_call @localvar 2 618 current_check check_z
-			second_marker = add_blip_for_coord check_x check_y check_z
-			change_blip_colour second_marker 2 // blue
-			change_blip_scale second_marker 1
+			if and
+				stored_check < total_checks
+				stored_lap < total_laps
+			then
+				cleo_call @localvar 2 454 current_check check_x
+				cleo_call @localvar 2 536 current_check check_y
+				cleo_call @localvar 2 618 current_check check_z
+				second_marker = add_blip_for_coord check_x check_y check_z
+				change_blip_colour second_marker 2 // blue
+				change_blip_scale second_marker 1
+				if stored_check >= total_checks_m2
+				then
+					// similar to the first checkpoint, we change the colour _before_ it is created,
+					// in this case it means after the "penultimate" checkpoint is created
+					cleo_call @checkpointColorB 4 233 220 129 128
+				end
+			end
 		end
-		// it is only for the current lap because idk how to make it work with multiple
-	end
-	if stored_check >= total_checks_m2
-	then
-		// similar to the first checkpoint, we change the colour _before_ it is created,
-		// in this case it means after the "penultimate" checkpoint is created
-		cleo_call @checkpointColorB 4 233 220 129 128
-		if stored_check == total_checks_m1
+	else
+		/*
+		current_check--
+		if current_check < 0
 		then
-			// let's change the marker colour too
-			cleo_call @localvar 2 54 0 t
-			change_blip_colour t 2 // blue
-			// for some reason it'd change the colour of the arrow even after it is created
-			// and I don't feel like creating/removing the checkpoint by myself
-			// nor do I care to figure out how it's done, so this gotta do
-			cleo_call @checkpointColorS 4 116 109 64 128
+			current_check = 0
 		end
+		*/
+		// let's change the marker colour too
+		cleo_call @localvar 2 54 0 t
+		change_blip_colour t 2 // blue
+		// for some reason it'd change the colour of the arrow even after it is created
+		// and I don't feel like creating/removing the checkpoint by myself
+		// nor do I care to figure out how it's done, so this gotta do
+		cleo_call @checkpointColorS 4 116 109 64 128
 	end
-	cleo_call @localvar 2 257 playaz stored_check
-	cleo_call @localvar 2 273 playaz stored_lap
 end
 goto @loop
 
